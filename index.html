@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AI Search &amp; Conversion Readiness Scanner — Visual Audit &amp; Revenue Simulator</title>
-  <meta name="description" content="Audit AI search bot access, offer clarity, and mobile speed with visual charts, optional revenue lift simulation, copy-paste AI test prompts, and practical fix paths." />
+  <title>AI Search &amp; Conversion Readiness Scanner</title>
+  <meta name="description" content="Audit AI search bot access, offer clarity, and mobile speed with visual charts, optional revenue lift simulation, and copy-paste AI prompts." />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
   <style>
     :root {
@@ -15,7 +15,6 @@
       --border: #e2e8f0;
       --primary: #1e3a8a;
       --primary-hover: #1d4ed8;
-      --accent: #0f766e;
       --good-bg: #ecfdf5;
       --good-text: #065f46;
       --warn-bg: #fffbeb;
@@ -112,6 +111,7 @@
       font-size: 13.5px;
       font-weight: 600;
       cursor: pointer;
+      display: inline-block;
     }
     .btn-secondary:hover { background: #e2e8f0; }
     .micro-note {
@@ -372,7 +372,7 @@
     </header>
 
     <section class="card">
-      <form id="scanForm" class="scan-form">
+      <form id="scanForm" class="scan-form" action="#" method="post">
         <input type="text" id="urlInput" placeholder="Enter your landing page or store URL (e.g. https://yourstore.com)" required />
         <button type="submit" id="scanBtn" class="btn-primary">Run Free Scan</button>
       </form>
@@ -381,7 +381,7 @@
       <details class="optional-calc">
         <summary>+ Optional: Fill in your traffic &amp; order numbers for a rough revenue estimate</summary>
         <p class="optional-hint">
-          Leave this blank for a pure page scan. Fill in your approximate monthly visits, conversion rate, and average order value if you want a rough estimate of what small conversion improvements could add.
+          Optional: fill in your approximate monthly visitors, conversion rate, and average order value if you want a rough estimate of what small conversion improvements could add.
         </p>
         <div class="calc-grid">
           <div>
@@ -438,13 +438,13 @@
 
         <div class="charts-grid">
           <div class="chart-box">
-            <h3>Readiness Score vs. Target Benchmark (0–100)</h3>
+            <h3>Readiness Score vs. Target Benchmark (0-100)</h3>
             <div class="chart-wrap"><canvas id="pillarChart"></canvas></div>
           </div>
           <div class="chart-box">
             <h3>Estimated Monthly Revenue Scenarios (Optional)</h3>
             <div id="revenuePlaceholder" class="chart-placeholder">
-              Enter Monthly Visitors, Conversion Rate %, and Average Order Value above if you want a rough revenue lift estimate.
+              Optional: enter Monthly Visitors, Conversion Rate %, and Average Order Value if you want a rough revenue lift estimate.
             </div>
             <div id="revenueChartWrap" class="chart-wrap hidden"><canvas id="revenueChart"></canvas></div>
           </div>
@@ -511,332 +511,311 @@
   </div>
 
   <script>
-    const PRODUCT_LINKS = {
-      geoAndStage1: "https://payhip.com/b/bEDqM",
-      pageArchitecture: "https://payhip.com/b/r8ILJ",
-      hesitationDecoder: "https://payhip.com/b/p5324",
-      checkoutDecoder: "https://payhip.com/b/K6oUb"
-    };
+    (function () {
+      const PRODUCT_LINKS = {
+        geoAndStage1: "https://payhip.com/b/bEDqM",
+        pageArchitecture: "https://payhip.com/b/r8ILJ",
+        hesitationDecoder: "https://payhip.com/b/p5324",
+        checkoutDecoder: "https://payhip.com/b/K6oUb"
+      };
 
-    const form = document.getElementById("scanForm");
-    const urlInput = document.getElementById("urlInput");
-    const scanBtn = document.getElementById("scanBtn");
-    const errorBox = document.getElementById("errorBox");
-    const resultsArea = document.getElementById("resultsArea");
+      const form = document.getElementById("scanForm");
+      const urlInput = document.getElementById("urlInput");
+      const scanBtn = document.getElementById("scanBtn");
+      const errorBox = document.getElementById("errorBox");
+      const resultsArea = document.getElementById("resultsArea");
 
-    let pillarChartInstance = null;
-    let revenueChartInstance = null;
-    let lastScanData = null;
+      let pillarChartInstance = null;
+      let revenueChartInstance = null;
+      let lastScanData = null;
 
-    function escapeHtml(str) {
-      return String(str || "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
-    }
+      function escapeHtml(str) {
+        return String(str || "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
 
-    function updateChartsAndCalculator() {
-      const sessions = parseFloat(document.getElementById("sessionsInput").value);
-      const cvr = parseFloat(document.getElementById("cvrInput").value);
-      const aov = parseFloat(document.getElementById("aovInput").value);
+      function updateChartsAndCalculator() {
+        const sessions = parseFloat(document.getElementById("sessionsInput").value);
+        const cvr = parseFloat(document.getElementById("cvrInput").value);
+        const aov = parseFloat(document.getElementById("aovInput").value);
 
-      const box = document.getElementById("calcResultBox");
-      const placeholder = document.getElementById("revenuePlaceholder");
-      const chartWrap = document.getElementById("revenueChartWrap");
+        const box = document.getElementById("calcResultBox");
+        const placeholder = document.getElementById("revenuePlaceholder");
+        const chartWrap = document.getElementById("revenueChartWrap");
 
-      const hasInputs = sessions > 0 && cvr > 0 && aov > 0;
+        const hasInputs = sessions > 0 && cvr > 0 && aov > 0;
 
-      if (!hasInputs) {
-        box.classList.add("hidden");
-        placeholder.classList.remove("hidden");
-        chartWrap.classList.add("hidden");
-        if (revenueChartInstance) {
-          revenueChartInstance.destroy();
-          revenueChartInstance = null;
+        if (!hasInputs) {
+          box.classList.add("hidden");
+          placeholder.classList.remove("hidden");
+          chartWrap.classList.add("hidden");
+          if (revenueChartInstance) {
+            revenueChartInstance.destroy();
+            revenueChartInstance = null;
+          }
+        } else {
+          const currentRev = sessions * (cvr / 100) * aov;
+          const conservativeRev = sessions * ((cvr + 0.3) / 100) * aov;
+          const realisticRev = sessions * ((cvr + 0.7) / 100) * aov;
+          const strongRev = sessions * ((cvr + 1.2) / 100) * aov;
+          const extraRealistic = realisticRev - currentRev;
+
+          placeholder.classList.add("hidden");
+          chartWrap.classList.remove("hidden");
+          box.classList.remove("hidden");
+          box.innerHTML =
+            "<strong>Rough Estimate ($0 Extra Traffic):</strong> At <strong>" +
+            sessions.toLocaleString() +
+            "</strong> monthly visitors, <strong>" +
+            cvr.toFixed(1) +
+            "%</strong> conversion, and <strong>$" +
+            aov +
+            "</strong> average value, current estimated revenue is <strong>$" +
+            Math.round(currentRev).toLocaleString() +
+            "/mo</strong>. A practical <strong>+0.7%</strong> conversion gain (" +
+            (cvr + 0.7).toFixed(1) +
+            "%) from removing hesitation and checkout friction equals roughly <strong>+$" +
+            Math.round(extraRealistic).toLocaleString() +
+            "/mo</strong> (<strong>+$" +
+            Math.round(extraRealistic * 12).toLocaleString() +
+            "/yr</strong>).";
+
+          const revCtx = document.getElementById("revenueChart").getContext("2d");
+          if (revenueChartInstance) revenueChartInstance.destroy();
+          if (typeof Chart !== "undefined") {
+            revenueChartInstance = new Chart(revCtx, {
+              type: "bar",
+              data: {
+                labels: ["Current", "+0.3% CVR", "+0.7% CVR", "+1.2% CVR"],
+                datasets: [{
+                  label: "Est. Monthly Revenue ($)",
+                  data: [
+                    Math.round(currentRev),
+                    Math.round(conservativeRev),
+                    Math.round(realisticRev),
+                    Math.round(strongRev)
+                  ],
+                  backgroundColor: ["#94a3b8", "#60a5fa", "#1e3a8a", "#0f766e"],
+                  borderRadius: 6
+                }]
+              },
+              options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: {
+                  y: {
+                    beginAtZero: true,
+                    ticks: { callback: (v) => "$" + Number(v).toLocaleString() }
+                  }
+                }
+              }
+            });
+          }
         }
-      } else {
-        const currentRev = sessions * (cvr / 100) * aov;
-        const conservativeRev = sessions * ((cvr + 0.3) / 100) * aov;
-        const realisticRev = sessions * ((cvr + 0.7) / 100) * aov;
-        const strongRev = sessions * ((cvr + 1.2) / 100) * aov;
-        const extraRealistic = realisticRev - currentRev;
 
-        placeholder.classList.add("hidden");
-        chartWrap.classList.remove("hidden");
-        box.classList.remove("hidden");
-        box.innerHTML = `
-          <strong>Rough Estimate ($0 Extra Traffic):</strong> At <strong>${sessions.toLocaleString()}</strong> monthly visitors, <strong>${cvr.toFixed(1)}%</strong> conversion, and <strong>$${aov}</strong> average value, current estimated revenue is <strong>$${Math.round(currentRev).toLocaleString()}/mo</strong>.
-          A practical <strong>+0.7%</strong> conversion gain (${(cvr + 0.7).toFixed(1)}%) from removing hesitation and checkout friction equals roughly <strong>+$${Math.round(extraRealistic).toLocaleString()}/mo</strong> (<strong>+$${Math.round(extraRealistic * 12).toLocaleString()}/yr</strong>).
-        `;
+        if (lastScanData && typeof Chart !== "undefined") {
+          const bA = lastScanData.blocks.aiAccess;
+          const bB = lastScanData.blocks.offerClarity;
+          const bC = lastScanData.blocks.mobileExperience;
 
-        const revCtx = document.getElementById("revenueChart").getContext("2d");
-        if (revenueChartInstance) revenueChartInstance.destroy();
-        revenueChartInstance = new Chart(revCtx, {
-          type: "bar",
-          data: {
-            labels: ["Current", "+0.3% CVR", "+0.7% CVR", "+1.2% CVR"],
-            datasets: [{
-              label: "Est. Monthly Revenue ($)",
-              data: [
-                Math.round(currentRev),
-                Math.round(conservativeRev),
-                Math.round(realisticRev),
-                Math.round(strongRev)
-              ],
-              backgroundColor: ["#94a3b8", "#60a5fa", "#1e3a8a", "#0f766e"],
-              borderRadius: 6
-            }]
-          },
-          options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            plugins: { legend: { display: false } },
-            scales: {
-              y: {
-                beginAtZero: true,
-                ticks: {
-                  callback: (v) => "$" + Number(v).toLocaleString()
+          const pctA = Math.round((bA.score / bA.max) * 100);
+          const pctB = Math.round((bB.score / bB.max) * 100);
+          const pctC = Math.round((bC.score / bC.max) * 100);
+
+          const pCtx = document.getElementById("pillarChart").getContext("2d");
+          if (pillarChartInstance) pillarChartInstance.destroy();
+          pillarChartInstance = new Chart(pCtx, {
+            type: "bar",
+            data: {
+              labels: ["AI Access & Schema", "Page & Offer Clarity", "Mobile Speed & SEO"],
+              datasets: [
+                {
+                  label: "Your Score (%)",
+                  data: [pctA, pctB, pctC],
+                  backgroundColor: "#1e3a8a",
+                  borderRadius: 6
+                },
+                {
+                  label: "Target Benchmark (80%)",
+                  data: [80, 80, 80],
+                  backgroundColor: "#cbd5e1",
+                  borderRadius: 6
+                }
+              ]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              scales: {
+                y: {
+                  beginAtZero: true,
+                  max: 100,
+                  ticks: { callback: (v) => v + "%" }
                 }
               }
             }
-          }
-        });
+          });
+        }
       }
 
-      if (lastScanData) {
-        const bA = lastScanData.blocks.aiAccess;
-        const bB = lastScanData.blocks.offerClarity;
-        const bC = lastScanData.blocks.mobileExperience;
+      ["sessionsInput", "cvrInput", "aovInput"].forEach((id) => {
+        document.getElementById(id).addEventListener("input", updateChartsAndCalculator);
+      });
 
-        const pctA = Math.round((bA.score / bA.max) * 100);
-        const pctB = Math.round((bB.score / bB.max) * 100);
-        const pctC = Math.round((bC.score / bC.max) * 100);
+      function buildFindings(data) {
+        const { robots, llms, html, pagespeed } = data.details;
+        const findings = [];
 
-        const pCtx = document.getElementById("pillarChart").getContext("2d");
-        if (pillarChartInstance) pillarChartInstance.destroy();
-        pillarChartInstance = new Chart(pCtx, {
-          type: "bar",
-          data: {
-            labels: ["AI Access & Schema", "Page & Offer Clarity", "Mobile Speed & SEO"],
-            datasets: [
-              {
-                label: "Your Score (%)",
-                data: [pctA, pctB, pctC],
-                backgroundColor: "#1e3a8a",
-                borderRadius: 6
-              },
-              {
-                label: "Target Benchmark (80%)",
-                data: [80, 80, 80],
-                backgroundColor: "#cbd5e1",
-                borderRadius: 6
-              }
-            ]
+        const aiIssues = robots.blockedBots.length > 0 || !llms.found || html.schemaCount === 0;
+        findings.push({
+          title: "AI Search Bot Access, llms.txt & Structured Schema",
+          badgeText: aiIssues ? "Needs Attention" : "Strong",
+          badgeClass: aiIssues ? "band-warn" : "band-good",
+          summary: `${robots.note}${llms.note} ${html.schemaCount > 0 ? `Detected JSON-LD schema: ${html.schemaTypes.join(", ")}.` : "No JSON-LD structured data detected on this page."}`, diyStep: `Check ${data.origin}/robots.txt for OAI-SearchBot, Claude-SearchBot, and PerplexityBot rules, and add a plain-text /llms.txt summary file at your root domain.`,
+          toolText: "For a structured 50-point website & GEO audit matrix and entity clarity checks, review the ",
+          toolName: "Website & GEO Audit Playbook + 50-Point Matrix",
+          toolUrl: PRODUCT_LINKS.geoAndStage1
+        });
+
+        const clarityIssues = html.wordCount < 200 || !html.hasPriceSignal || html.h1Count !== 1;
+        findings.push({
+          title: "Above-the-Fold & Offer Clarity (Human + AI Readability)",
+          badgeText: clarityIssues ? "Clarity Gap Found" : "Clear Structure",
+          badgeClass: clarityIssues ? "band-warn" : "band-good",
+          summary: `Title: ${html.title ? `"${html.title}"` : "Missing / JS-rendered"} • H1 count: ${html.h1Count} • Static HTML words: ${html.wordCount} • Price/guarantee terms in static HTML: ${html.hasPriceSignal ? "Yes" : "Not detected"}.`,
+          diyStep: "Run your page copy through Hemingway Editor (target Grade 6-8) and verify that within 5 seconds a first-time visitor sees what it is, exact file/offer format, total price, and refund rule.",
+          toolText: "To score 6 hesitation brakes, map silent doubts, and write calm rewrites, use the ",
+          toolName: "Silent Drop-Off & Hesitation Decoder",
+          toolUrl: PRODUCT_LINKS.hesitationDecoder
+        });
+
+        findings.push({
+          title: "Pre-Checkout & Payment Step Friction",
+          badgeText: "Manual Check Recommended",
+          badgeClass: "band-warn",
+          summary: "Most stores lose roughly 65-75% of checkout starts due to surprise VAT/shipping, forced accounts, coupon-box distractions, or missing reassurance right under the Buy button.",
+          diyStep: "Test your checkout in a mobile incognito browser on cellular data while logged out of saved wallets/accounts, and count every field and total-price surprise.",
+          toolText: "To inspect 36 checkout checkpoints, cut extra fields, and add calm pre-checkout bridge copy, explore the ",
+          toolName: "Checkout Leak & Abandonment Decoder",
+          toolUrl: PRODUCT_LINKS.checkoutDecoder
+        });
+
+        const perf = pagespeed.performance;
+        const slowMobile = perf !== null && perf < 75;
+        findings.push({
+          title: "Mobile Load Speed & Thumb Experience",
+          badgeText: perf === null ? "Run Manual Check" : `Mobile Score: ${perf}/100`,
+          badgeClass: perf === null ? "band-warn" : (slowMobile ? "band-bad" : "band-good"),
+          summary: perf !== null
+            ? `Mobile Performance: ${perf}/100 • Mobile SEO: ${pagespeed.seo}/100${pagespeed.lcpSeconds ? ` • LCP: ${pagespeed.lcpSeconds}s` : ""}. Slow mobile rendering increases bounce before visitors read your headline.`
+            : "PageSpeed API did not return a live score in time for this URL. Open Google PageSpeed Insights directly to check mobile load speed and Core Web Vitals.",
+          diyStep: "Open Google PageSpeed Insights for your URL, compress oversized images, and avoid early popups that cover your primary button on mobile.",
+          toolText: "For clean mobile-first page blueprints and conversion structure, check the ",
+          toolName: "High-Converting Page Architecture Kit",
+          toolUrl: PRODUCT_LINKS.pageArchitecture
+        });
+
+        return findings;
+      }
+
+      function buildPrompts(scannedUrl) {
+        return [
+          {
+            title: "Prompt 1 — Live AI Visibility & Competitor Check",
+            text: `Check what you currently know about the website ${scannedUrl} and the brand behind it. Summarize in 4 short bullets: (1) what the site offers, (2) who it is best for, (3) exact pricing, formats, or terms you can verify, and (4) 2-3 competitors you would recommend instead. If any detail is unclear or missing from reliable sources, state that directly instead of guessing.`
           },
-          options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            scales: {
-              y: {
-                beginAtZero: true,
-                max: 100,
-                ticks: { callback: (v) => v + "%" }
-              }
-            }
+          {
+            title: "Prompt 2 — Dual-Audience Fact & Ambiguity Audit",
+            text: "Act as both a cautious first-time buyer on a phone and an AI search assistant summarizing an offer. Read my page copy below and list: (1) what is delivered and in what exact format/timeline, (2) the top 3 unanswered questions that create hesitation before clicking Buy, and (3) a calm, zero-hype 4-line summary block I can place right above my primary button.\n\nPage Copy: [PASTE YOUR LANDING PAGE COPY HERE]"
+          },
+          {
+            title: "Prompt 3 — Mobile Checkout & Silent Drop-Off Check",
+            text: "Review my offer and checkout steps below from the perspective of a skeptical mobile visitor. Identify the top 4 moments where someone might quietly abandon due to surprise fees/VAT, extra form fields, unclear delivery, or risk doubt-and give one concrete, calm fix for each.\n\nOffer & Checkout Steps: [PASTE YOUR BUY BOX & CHECKOUT DETAILS HERE]"
           }
-        });
+        ];
       }
-    }
 
-    ["sessionsInput", "cvrInput", "aovInput"].forEach((id) => {
-      document.getElementById(id).addEventListener("input", updateChartsAndCalculator);
-    });
-
-    function buildFindings(data) {
-      const { robots, llms, html, pagespeed } = data.details;
-      const findings = [];
-
-      const aiIssues = robots.blockedBots.length > 0 || !llms.found || html.schemaCount === 0;
-      findings.push({
-        title: "AI Search Bot Access, llms.txt & Structured Schema",
-        badgeText: aiIssues ? "Needs Attention" : "Strong",
-        badgeClass: aiIssues ? "band-warn" : "band-good",
-        summary: `${robots.note} ${llms.note} ${html.schemaCount > 0 ? `Detected JSON-LD schema: ${html.schemaTypes.join(", ")}.` : "No JSON-LD structured data detected on this page."}`,
-        diyStep: `Check ${data.origin}/robots.txt for OAI-SearchBot, Claude-SearchBot, and PerplexityBot rules, and add a plain-text /llms.txt summary file at your root domain.`,
-        toolText: `For a structured 50-point website & GEO audit matrix and entity clarity checks, review the `,
-        toolName: "Website & GEO Audit Playbook + 50-Point Matrix",
-        toolUrl: PRODUCT_LINKS.geoAndStage1
+      document.getElementById("copySummaryBtn").addEventListener("click", () => {
+        if (!lastScanData) return;
+        const d = lastScanData;
+        const summary = [
+          `URL: ${d.scannedUrl}`,
+          `Total Readiness Score: ${d.totalScore}/100`,
+          `AI Access & Schema: ${d.blocks.aiAccess.score}/${d.blocks.aiAccess.max}`,
+          `Page & Offer Clarity: ${d.blocks.offerClarity.score}/${d.blocks.offerClarity.max}`,
+          `Mobile Speed & SEO: ${d.blocks.mobileExperience.score}/${d.blocks.mobileExperience.max}`,
+          `Blocked AI Bots: ${d.details.robots.blockedBots.length ? d.details.robots.blockedBots.join(", ") : "None"}`,
+          `llms.txt Found: ${d.details.llms.found ? "Yes" : "No"}`
+        ].join("\n");
+        navigator.clipboard.writeText(summary);
+        const btn = document.getElementById("copySummaryBtn");
+        btn.textContent = "Summary Copied!";
+        setTimeout(() => { btn.textContent = "Copy Audit Summary for Workbook"; }, 1800);
       });
 
-      const clarityIssues = html.wordCount < 200 || !html.hasPriceSignal || html.h1Count !== 1;
-      findings.push({
-        title: "Above-the-Fold & Offer Clarity (Human + AI Readability)",
-        badgeText: clarityIssues ? "Clarity Gap Found" : "Clear Structure",
-        badgeClass: clarityIssues ? "band-warn" : "band-good",
-        summary: `Title: ${html.title ? `"${html.title}"` : "Missing / JS-rendered"} • H1 count: ${html.h1Count} • Static HTML words: ${html.wordCount} • Price/guarantee terms in static HTML: ${html.hasPriceSignal ? "Yes" : "Not detected"}.`,
-        diyStep: `Run your page copy through Hemingway Editor (target Grade 6–8) and verify that within 5 seconds a first-time visitor sees what it is, exact file/offer format, total price, and refund rule.`,
-        toolText: `To score 6 hesitation brakes, map silent doubts, and write calm rewrites, use the `,
-        toolName: "Silent Drop-Off & Hesitation Decoder",
-        toolUrl: PRODUCT_LINKS.hesitationDecoder
-      });
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        errorBox.classList.add("hidden");
+        resultsArea.classList.add("hidden");
+        scanBtn.disabled = true;
+        scanBtn.textContent = "Scanning...";
 
-      findings.push({
-        title: "Pre-Checkout & Payment Step Friction",
-        badgeText: "Manual Check Recommended",
-        badgeClass: "band-warn",
-        summary: `Most stores lose roughly 65–75% of checkout starts due to surprise VAT/shipping, forced accounts, coupon-box distractions, or missing reassurance right under the Buy button.`,
-        diyStep: `Test your checkout in a mobile incognito browser on cellular data while logged out of saved wallets/accounts, and count every field and total-price surprise.`,
-        toolText: `To inspect 36 checkout checkpoints, cut extra fields, and add calm pre-checkout bridge copy, explore the `,
-        toolName: "Checkout Leak & Abandonment Decoder",
-        toolUrl: PRODUCT_LINKS.checkoutDecoder
-      });
+        try {
+          const res = await fetch("/api/scan", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ url: urlInput.value })
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error || "Scan failed.");
 
-      const perf = pagespeed.performance;
-      const slowMobile = perf !== null && perf < 75;
-      findings.push({
-        title: "Mobile Load Speed & Thumb Experience",
-        badgeText: perf === null ? "Run Manual Check" : (slowMobile ? `Mobile Score: ${perf}/100` : `Mobile Score: ${perf}/100`),
-        badgeClass: perf === null ? "band-warn" : (slowMobile ? "band-bad" : "band-good"),
-        summary: perf !== null
-          ? `Mobile Performance: ${perf}/100 • Mobile SEO: ${pagespeed.seo}/100${pagespeed.lcpSeconds ? ` • LCP: ${pagespeed.lcpSeconds}s` : ""}. Slow mobile rendering increases bounce before visitors read your headline.`
-          : `PageSpeed API did not return a live score in time for this URL. Open Google PageSpeed Insights directly to check mobile load speed and Core Web Vitals.`,
-        diyStep: `Open Google PageSpeed Insights for your URL, compress oversized images, and avoid early popups that cover your primary button on mobile.`,
-        toolText: `For clean mobile-first page blueprints and conversion structure, check the `,
-        toolName: "High-Converting Page Architecture Kit",
-        toolUrl: PRODUCT_LINKS.pageArchitecture
-      });
+          lastScanData = data;
+          document.getElementById("scannedUrlLabel").textContent = data.scannedUrl;
+          document.getElementById("totalScoreNum").textContent = data.totalScore;
 
-      return findings;
-    }
+          const subNote = document.getElementById("subpathNote");
+          if (data.isSubpath) {
+            subNote.classList.remove("hidden");
+            subNote.innerHTML = `<strong>Note on Sub-URLs:</strong> <code>robots.txt</code> and <code>/llms.txt</code> are checked at the root domain (<code>${escapeHtml(data.origin)}</code>), while HTML and PageSpeed are checked on the specific URL entered. If a page renders mostly via client-side JavaScript or sits behind a platform wrapper, static HTML word count may look lower than what users see in a browser.`;
+          } else {
+            subNote.classList.add("hidden");
+          }
 
-    function buildPrompts(scannedUrl) {
-      return [
-        {
-          title: "Prompt 1 — Live AI Visibility & Competitor Check",
-          text: `Check what you currently know about the website ${scannedUrl} and the brand behind it. Summarize in 4 short bullets: (1) what the site offers, (2) who it is best for, (3) exact pricing, formats, or terms you can verify, and (4) 2–3 competitors you would recommend instead. If any detail is unclear or missing from reliable sources, state that directly instead of guessing.`
-        },
-        {
-          title: "Prompt 2 — Dual-Audience Fact & Ambiguity Audit",
-          text: `Act as both a cautious first-time buyer on a phone and an AI search assistant summarizing an offer. Read my page copy below and list: (1) what is delivered and in what exact format/timeline, (2) the top 3 unanswered questions that create hesitation before clicking Buy, and (3) a calm, zero-hype 4-line summary block I can place right above my primary button.\n\nPage Copy: [PASTE YOUR LANDING PAGE COPY HERE]`
-        },
-        {
-          title: "Prompt 3 — Mobile Checkout & Silent Drop-Off Check",
-          text: `Review my offer and checkout steps below from the perspective of a skeptical mobile visitor. Identify the top 4 moments where someone might quietly abandon due to surprise fees/VAT, extra form fields, unclear delivery, or risk doubt—and give one concrete, calm fix for each.\n\nOffer & Checkout Steps: [PASTE YOUR BUY BOX & CHECKOUT DETAILS HERE]`
-        }
-      ];
-    }
+          const badge = document.getElementById("scoreBadge");
+          badge.className = "score-badge " + (data.totalScore >= 80 ? "band-good" : data.totalScore >= 55 ? "band-warn" : "band-bad");
 
-    document.getElementById("copySummaryBtn").addEventListener("click", () => {
-      if (!lastScanData) return;
-      const d = lastScanData;
-      const summary = [
-        `URL: ${d.scannedUrl}`,
-        `Total Readiness Score: ${d.totalScore}/100`,
-        `AI Access & Schema: ${d.blocks.aiAccess.score}/${d.blocks.aiAccess.max}`,
-        `Page & Offer Clarity: ${d.blocks.offerClarity.score}/${d.blocks.offerClarity.max}`,
-        `Mobile Speed & SEO: ${d.blocks.mobileExperience.score}/${d.blocks.mobileExperience.max}`,
-        `Blocked AI Bots: ${d.details.robots.blockedBots.length ? d.details.robots.blockedBots.join(", ") : "None"}`,
-        `llms.txt Found: ${d.details.llms.found ? "Yes" : "No"}`
-      ].join("\n");
-      navigator.clipboard.writeText(summary);
-      const btn = document.getElementById("copySummaryBtn");
-      btn.textContent = "Summary Copied!";
-      setTimeout(() => { btn.textContent = "Copy Audit Summary for Workbook"; }, 1800);
-    });
+          document.getElementById("scoreHeadline").textContent =
+            data.totalScore >= 80 ? "Strong Technical & Clarity Foundation" :
+            data.totalScore >= 55 ? "Solid Base — Noticeable AI & Conversion Leaks Found" :
+            "High Silent Drop-Off & AI Visibility Risk";
 
-    form.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      errorBox.classList.add("hidden");
-      resultsArea.classList.add("hidden");
-      scanBtn.disabled = true;
-      scanBtn.textContent = "Scanning...";
+          document.getElementById("scoreSummary").textContent =
+            "Compare your pillar scores against the 80% benchmark, test live AI answers, and review practical fix options.";
 
-      try {
-        const res = await fetch("/api/scan", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ url: urlInput.value })
-        });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error || "Scan failed.");
+          const bA = data.blocks.aiAccess;
+          const bB = data.blocks.offerClarity;
+          const bC = data.blocks.mobileExperience;
 
-        lastScanData = data;
-        document.getElementById("scannedUrlLabel").textContent = data.scannedUrl;
-        document.getElementById("totalScoreNum").textContent = data.totalScore;
+          document.getElementById("pillarAScore").textContent = `${bA.score}/${bA.max}`;
+          document.getElementById("pillarABar").style.width = `${Math.round((bA.score / bA.max) * 100)}\%`; document.getElementById("pillarANote").textContent = `${data.details.robots.blockedBots.length} blocked AI bots • llms.txt: ${data.details.llms.found ? "Yes" : "No"} • Schema: ${data.details.html.schemaCount ? "Yes" : "No"}`;
 
-        const subNote = document.getElementById("subpathNote");
-        if (data.isSubpath) {
-          subNote.classList.remove("hidden");
-          subNote.innerHTML = `<strong>Note on Sub-URLs:</strong> <code>robots.txt</code> and <code>/llms.txt</code> are checked at the root domain (<code>${escapeHtml(data.origin)}</code>), while HTML and PageSpeed are checked on the specific URL entered. If a page renders mostly via client-side JavaScript or sits behind a platform wrapper, static HTML word count may look lower than what users see in a browser.`;
-        } else {
-          subNote.classList.add("hidden");
-        }
+          document.getElementById("pillarBScore").textContent = `${bB.score}/${bB.max}`;
+          document.getElementById("pillarBBar").style.width = `${Math.round((bB.score / bB.max) * 100)}\%`; document.getElementById("pillarBNote").textContent = `${data.details.html.wordCount} HTML words • H1 tags: ${data.details.html.h1Count} • Offer/price cues: ${data.details.html.hasPriceSignal ? "Yes" : "Weak"}`;  document.getElementById("pillarCScore").textContent = `${bC.score}/${bC.max}`; document.getElementById("pillarCBar").style.width = `${Math.round((bC.score / bC.max) * 100)}%`;
+          document.getElementById("pillarCNote").textContent = data.details.pagespeed.available
+            ? `Mobile Perf: ${data.details.pagespeed.performance}/100 • SEO: ${data.details.pagespeed.seo}/100`
+            : "PageSpeed data unavailable — use free link below";
 
-        const badge = document.getElementById("scoreBadge");
-        badge.className = "score-badge " + (data.totalScore >= 80 ? "band-good" : data.totalScore >= 55 ? "band-warn" : "band-bad");
+          updateChartsAndCalculator();
 
-        document.getElementById("scoreHeadline").textContent =
-          data.totalScore >= 80 ? "Strong Technical & Clarity Foundation" :
-          data.totalScore >= 55 ? "Solid Base — Noticeable AI & Conversion Leaks Found" :
-          "High Silent Drop-Off & AI Visibility Risk";
-
-        document.getElementById("scoreSummary").textContent =
-          "Compare your pillar scores against the 80% benchmark, test live AI answers, and review practical fix options.";
-
-        const bA = data.blocks.aiAccess;
-        const bB = data.blocks.offerClarity;
-        const bC = data.blocks.mobileExperience;
-
-        document.getElementById("pillarAScore").textContent = `${bA.score}/${bA.max}`;
-        document.getElementById("pillarABar").style.width = `${Math.round((bA.score / bA.max) * 100)}%`;
-        document.getElementById("pillarANote").textContent = `${data.details.robots.blockedBots.length} blocked AI bots • llms.txt: ${data.details.llms.found ? "Yes" : "No"} • Schema: ${data.details.html.schemaCount ? "Yes" : "No"}`;
-
-        document.getElementById("pillarBScore").textContent = `${bB.score}/${bB.max}`;
-        document.getElementById("pillarBBar").style.width = `${Math.round((bB.score / bB.max) * 100)}%`;
-        document.getElementById("pillarBNote").textContent = `${data.details.html.wordCount} HTML words • H1 tags: ${data.details.html.h1Count} • Offer/price cues: ${data.details.html.hasPriceSignal ? "Yes" : "Weak"}`;
-
-        document.getElementById("pillarCScore").textContent = `${bC.score}/${bC.max}`;
-        document.getElementById("pillarCBar").style.width = `${Math.round((bC.score / bC.max) * 100)}%`;
-        document.getElementById("pillarCNote").textContent = data.details.pagespeed.available
-          ? `Mobile Perf: ${data.details.pagespeed.performance}/100 • SEO: ${data.details.pagespeed.seo}/100`
-          : "PageSpeed data unavailable — use free link below";
-
-        updateChartsAndCalculator();
-
-        const findings = buildFindings(data);
-        document.getElementById("findingsList").innerHTML = findings.map(f => `
-          <div class="finding">
-            <div class="finding-header">
-              <strong>${escapeHtml(f.title)}</strong>
-              <span class="pill ${f.badgeClass}">${escapeHtml(f.badgeText)}</span>
-            </div>
-            <div style="font-size:14px;color:var(--muted);">${escapeHtml(f.summary)}</div>
-            <div class="solve-box">
-              <strong>Ways to solve this:</strong>
-              <ul>
-                <li><strong>Free self-check:</strong> ${escapeHtml(f.diyStep)}</li>
-                <li><strong>Guided system:</strong> ${escapeHtml(f.toolText)}<a class="resource-link" href="${escapeHtml(f.toolUrl)}" target="_blank" rel="noopener">${escapeHtml(f.toolName)}</a>.</li>
-              </ul>
-            </div>
-          </div>
-        `).join("");
-
-        const prompts = buildPrompts(data.scannedUrl);
-        document.getElementById("promptsList").innerHTML = prompts.map((p, idx) => `
-          <div class="prompt-card">
-            <div class="prompt-top">
-              <strong style="font-size:14px;">${escapeHtml(p.title)}</strong>
-              <button type="button" class="btn-copy" data-idx="${idx}">Copy Prompt</button>
-            </div>
-            <pre class="prompt-text" id="promptText_${idx}">${escapeHtml(p.text)}</pre>
-          </div>
-        `).join("");
-
-        document.querySelectorAll(".btn-copy").forEach(btn => {
-          btn.addEventListener("click", () => {
-            const idx = btn.getAttribute("data-idx");
-            const txt = document.getElementById(`promptText_${idx}`).textContent;
-            navigator.clipboard.writeText(txt);
-            btn.textContent = "Copied!";
-            setTimeout(() => { btn.textContent = "Copy Prompt"; }, 1
+          const findings = buildFindings(data);
+          document.getElementById("findingsList").innerHTML = findings.map((f) => `
+            <div class="finding">
+              <div class="finding-header">
+                <strong>${escapeHtml(f.title)}</strong>
+                <span class="pill ${f.badgeClass}">${escapeHtml(f.badgeText)}</span>
+              </div>
+              <div style="font-size:1

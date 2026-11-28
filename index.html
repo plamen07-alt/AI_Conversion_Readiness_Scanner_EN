@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Search &amp; Conversion Readiness Scanner — Free 10-Second Page Audit</title>
+  <meta name="description" content="Paste your URL to check AI search bot access, llms.txt, structured offer clarity, and mobile speed in seconds — plus copy-paste AI visibility test prompts." />
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --text: #0f172a;
+      --muted: #475569;
+      --border: #e2e8f0;
+      --primary: #1e3a8a;
+      --primary-hover: #1d4ed8;
+      --good-bg: #ecfdf5;
+      --good-text: #065f46;
+      --warn-bg: #fffbeb;
+      --warn-text: #92400e;
+      --bad-bg: #fef2f2;
+      --bad-text: #991b1b;
+      --radius: 12px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+    }
+    .container {
+      max-width: 920px;
+      margin: 0 auto;
+      padding: 28px 18px 64px;
+    }
+    header {
+      text-align: center;
+      margin-bottom: 28px;
+    }
+    .eyebrow {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--primary);
+      background: #eff6ff;
+      padding: 5px 12px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+    }
+    h1 {
+      font-size: clamp(1.65rem, 3.2vw, 2.35rem);
+      line-height: 1.2;
+      margin: 0 0 12px;
+      font-weight: 750;
+    }
+    .subtitle {
+      color: var(--muted);
+      max-width: 660px;
+      margin: 0 auto;
+      font-size: 1.03rem;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+      margin-bottom: 20px;
+    }
+    .scan-form {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .scan-form input[type="text"] {
+      flex: 1 1 320px;
+      padding: 14px 16px;
+      font-size: 16px;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      outline: none;
+    }
+    .scan-form input[type="text"]:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(30, 58, 138, 0.12);
+    }
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 14px 22px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-primary:disabled { opacity: 0.65; cursor: wait; }
+    .micro-note {
+      font-size: 13px;
+      color: var(--muted);
+      margin-top: 10px;
+    }
+    details.optional-calc {
+      margin-top: 14px;
+      border-top: 1px solid var(--border);
+      padding-top: 12px;
+    }
+    details.optional-calc summary {
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--primary);
+    }
+    .calc-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      margin-top: 12px;
+    }
+    .calc-grid label {
+      display: block;
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .calc-grid input {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 14px;
+    }
+    .hidden { display: none; }
+    .score-hero {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+    .score-badge {
+      min-width: 132px;
+      text-align: center;
+      padding: 16px 20px;
+      border-radius: 12px;
+      font-weight: 800;
+    }
+    .score-badge .num { font-size: 2.3rem; line-height: 1; }
+    .score-badge .denom { font-size: 0.9rem; font-weight: 600; opacity: 0.8; }
+    .band-good { background: var(--good-bg); color: var(--good-text); }
+    .band-warn { background: var(--warn-bg); color: var(--warn-text); }
+    .band-bad { background: var(--bad-bg); color: var(--bad-text); }
+    .pillars {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 14px;
+      margin-top: 18px;
+    }
+    .pillar {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      background: #fcfdff;
+    }
+    .pillar-top {
+      display: flex;
+      justify-content: space-between;
+      font-weight: 700;
+      font-size: 14px;
+      margin-bottom: 6px;
+    }
+    .bar {
+      height: 8px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 8px;
+    }
+    .bar > span {
+      display: block;
+      height: 100%;
+      background: var(--primary);
+    }
+    .finding {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+    .finding-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+    }
+    .pill {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 999px;
+    }
+    .solve-box {
+      background: #f8fafc;
+      border-left: 3px solid var(--primary);
+      padding: 12px 14px;
+      border-radius: 0 8px 8px 0;
+      margin-top: 10px;
+      font-size: 14px;
+    }
+    .solve-box ul {
+      margin: 6px 0 0;
+      padding-left: 18px;
+    }
+    .solve-box li { margin-bottom: 6px; }
+    .prompt-card {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      margin-bottom: 12px;
+      background: #fcfdff;
+    }
+    .prompt-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+    .btn-copy {
+      background: #eff6ff;
+      color: var(--primary);
+      border: 1px solid #bfdbfe;
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-copy:hover { background: #dbeafe; }
+    pre.prompt-text {
+      white-space: pre-wrap;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12.5px;
+      background: #f1f5f9;
+      padding: 10px 12px;
+      border-radius: 8px;
+      margin: 0;
+      color: #1e293b;
+    }
+    .tools-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 12px;
+    }
+    .tool-item {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 13px;
+      font-size: 13.5px;
+    }
+    .tool-item a {
+      color: var(--primary);
+      font-weight: 700;
+      text-decoration: none;
+    }
+    .tool-item a:hover { text-decoration: underline; }
+    .calc-result {
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      border-radius: 10px;
+      padding: 14px 16px;
+      margin-top: 14px;
+      font-size: 14.5px;
+    }
+    a.resource-link {
+      color: var(--primary);
+      font-weight: 600;
+      text-decoration: underline;
+    }
+    .error-box {
+      background: var(--bad-bg);
+      color: var(--bad-text);
+      padding: 12px 14px;
+      border-radius: 10px;
+      margin-top: 12px;
+      font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <span class="eyebrow">Free 10-Second Diagnostic</span>
+      <h1>AI Search &amp; Conversion Readiness Scanner</h1>
+      <p class="subtitle">
+        Check whether AI search bots can read your site, whether your offer passes human &amp; AI clarity checks, and how mobile speed affects silent drop-offs.
+      </p>
+    </header>
+
+    <section class="card">
+      <form id="scanForm" class="scan-form">
+        <input type="text" id="urlInput" placeholder="Enter your landing page or store URL (e.g. https://yourstore.com)" required />
+        <button type="submit" id="scanBtn" class="btn-primary">Run Free Scan</button>
+      </form>
+      <div class="micro-note">No signup or email required &bull; Live robots.txt, llms.txt, HTML/Schema &amp; Google Mobile PageSpeed check</div>
+
+      <details class="optional-calc">
+        <summary>+ Optional: Estimate monthly revenue upside from fixing drop-offs</summary>
+        <div class="calc-grid">
+          <div>
+            <label for="sessionsInput">Monthly Visitors</label>
+            <input type="number" id="sessionsInput" placeholder="e.g. 5000" min="0" />
+          </div>
+          <div>
+            <label for="cvrInput">Current Conversion Rate (%)</label>
+            <input type="number" id="cvrInput" placeholder="e.g. 1.5" step="0.1" min="0" max="100" />
+          </div>
+          <div>
+            <label for="aovInput">Average Order / Offer Value ($)</label>
+            <input type="number" id="aovInput" placeholder="e.g. 45" min="0" />
+          </div>
+        </div>
+      </details>
+
+      <div id="errorBox" class="error-box hidden"></div>
+    </section>
+
+    <div id="resultsArea" class="hidden">
+      <!-- Score Overview -->
+      <section class="card">
+        <div class="score-hero">
+          <div style="flex:1 1 420px;">
+            <div style="font-size:13px;color:var(--muted);margin-bottom:4px;">Scanned URL: <strong id="scannedUrlLabel"></strong></div>
+            <h2 id="scoreHeadline" style="margin:0 0 6px;font-size:1.35rem;"></h2>
+            <p id="scoreSummary" style="margin:0;color:var(--muted);font-size:0.96rem;"></p>
+          </div>
+          <div id="scoreBadge" class="score-badge">
+            <div class="num" id="totalScoreNum">0</div>
+            <div class="denom">out of 100</div>
+          </div>
+        </div>
+
+        <div class="pillars">
+          <div class="pillar">
+            <div class="pillar-top"><span>1. AI Bot Access &amp; Schema</span><span id="pillarAScore">0/30</span></div>
+            <div class="bar"><span id="pillarABar" style="width:0%"></span></div>
+            <div id="pillarANote" style="font-size:13px;color:var(--muted);"></div>
+          </div>
+          <div class="pillar">
+            <div class="pillar-top"><span>2. Page &amp; Offer Clarity</span><span id="pillarBScore">0/30</span></div>
+            <div class="bar"><span id="pillarBBar" style="width:0%"></span></div>
+            <div id="pillarBNote" style="font-size:13px;color:var(--muted);"></div>
+          </div>
+          <div class="pillar">
+            <div class="pillar-top"><span>3. Mobile Speed &amp; SEO</span><span id="pillarCScore">0/40</span></div>
+            <div class="bar"><span id="pillarCBar" style="width:0%"></span></div>
+            <div id="pillarCNote" style="font-size:13px;color:var(--muted);"></div>
+          </div>
+        </div>
+
+        <div id="calcResultBox" class="calc-result hidden"></div>
+      </section>
+
+      <!-- Findings + Ways to Solve -->
+      <section class="card">
+        <h2 style="margin:0 0 6px;font-size:1.25rem;">Diagnostic Breakdown &amp; Ways to Fix Each Gap</h2>
+        <p style="margin:0 0 16px;color:var(--muted);font-size:0.95rem;">
+          Each finding includes a free DIY check you can run today alongside structured workbooks and prompt kits if you want a guided system.
+        </p>
+        <div id="findingsList"></div>
+      </section>
+
+      <!-- Live AI Visibility Self-Test Prompts -->
+      <section class="card">
+        <h2 style="margin:0 0 6px;font-size:1.25rem;">Step 2: See How ChatGPT, Claude &amp; Perplexity Describe Your Site</h2>
+        <p style="margin:0 0 14px;color:var(--muted);font-size:0.95rem;">
+          Copy any prompt below and paste it into your free AI assistant to check whether AI engines accurately understand your offer or skip you.
+        </p>
+        <div id="promptsList"></div>
+      </section>
+
+      <!-- Free Diagnostic Toolkit -->
+      <section class="card">
+        <h2 style="margin:0 0 6px;font-size:1.25rem;">Free Diagnostic &amp; Clarity Stack</h2>
+        <p style="margin:0 0 14px;color:var(--muted);font-size:0.95rem;">
+          Zero-cost tools to verify mobile speed, session drop-offs, readability, and real buyer objections.
+        </p>
+        <div class="tools-grid">
+          <div class="tool-item">
+            <a href="https://pagespeed.web.dev/" target="_blank" rel="noopener">Google PageSpeed Insights &rarr;</a>
+            <p style="margin:6px 0 0;color:var(--muted);">Verify mobile Core Web Vitals and load delays that cause visitors to bounce before reading.</p>
+          </div>
+          <div class="tool-item">
+            <a href="https://clarity.microsoft.com/" target="_blank" rel="noopener">Microsoft Clarity (Free) &rarr;</a>
+            <p style="margin:6px 0 0;color:var(--muted);">Watch free heatmaps, scroll drop-offs, and quick backs to see where visitors hesitate.</p>
+          </div>
+          <div class="tool-item">
+            <a href="https://hemingwayapp.com/" target="_blank" rel="noopener">Hemingway Editor &rarr;</a>
+            <p style="margin:6px 0 0;color:var(--muted);">Check if dense sentences or jargon are creating cognitive overload on mobile screens.</p>
+          </div>
+          <div class="tool-item">
+            <a href="https://webaim.org/resources/contrastchecker/" target="_blank" rel="noopener">WebAIM Contrast Checker &rarr;</a>
+            <p style="margin:6px 0 0;color:var(--muted);">Confirm button labels and micro-reassurance lines remain legible on bright phone screens.</p>
+          </div>
+          <div class="tool-item">
+            <a href="https://analytics.google.com/" target="_blank" rel="noopener">Google Analytics 4 (GA4) &rarr;</a>
+            <p style="margin:6px 0 0;color:var(--muted);">Measure baseline sessions and checkout completion rates before and after page edits.</p>
+          </div>
+          <div class="tool-item">
+            <a href="https://tally.so/" target="_blank" rel="noopener">Tally / Google Forms &rarr;</a>
+            <p style="margin:6px 0 0;color:var(--muted);">Run a 1-question post-purchase poll: &ldquo;What almost stopped you from ordering today?&rdquo;</p>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    const PRODUCT_LINKS = {
+      geoAndStage1: "https://payhip.com/b/bEDqM",
+      pageArchitecture: "https://payhip.com/b/r8ILJ",
+      hesitationDecoder: "https://payhip.com/b/p5324",
+      checkoutDecoder: "https://payhip.com/b/K6oUb"
+    };
+
+    const form = document.getElementById("scanForm");
+    const urlInput = document.getElementById("urlInput");
+    const scanBtn = document.getElementById("scanBtn");
+    const errorBox = document.getElementById("errorBox");
+    const resultsArea = document.getElementById("resultsArea");
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function renderCalculator() {
+      const sessions = parseFloat(document.getElementById("sessionsInput").value);
+      const cvr = parseFloat(document.getElementById("cvrInput").value);
+      const aov = parseFloat(document.getElementById("aovInput").value);
+      const box = document.getElementById("calcResultBox");
+
+      if (!sessions || !cvr || !aov || sessions <= 0 || cvr <= 0 || aov <= 0) {
+        box.classList.add("hidden");
+        return;
+      }
+
+      const currentOrders = sessions * (cvr / 100);
+      const currentRev = currentOrders * aov;
+      const liftedCvr = cvr + 0.5;
+      const liftedOrders = sessions * (liftedCvr / 100);
+      const extraMonthly = (liftedOrders - currentOrders) * aov;
+
+      box.classList.remove("hidden");
+      box.innerHTML = `
+        <strong>Estimated Drop-Off Recovery Benchmark:</strong> At <strong>${sessions.toLocaleString()}</strong> monthly visits and <strong>${cvr}%</strong> conversion ($${aov} AOV), your current baseline is ~<strong>$${Math.round(currentRev).toLocaleString()}/mo</strong>.
+        Removing top hesitation and checkout blockers to gain just <strong>+0.5% conversion</strong> (${liftedCvr.toFixed(1)}%) represents roughly <strong>+$${Math.round(extraMonthly).toLocaleString()}/month</strong> (+$${Math.round(extraMonthly * 12).toLocaleString()}/year) at $0 extra ad spend.
+      `;
+    }
+
+    function buildFindings(data) {
+      const { robots, llms, html, pagespeed } = data.details;
+      const findings = [];
+
+      // 1. AI Search Bot & llms.txt Readiness
+      const aiIssues = robots.blockedBots.length > 0 || !llms.found || html.schemaCount === 0;
+      findings.push({
+        title: "AI Search Bot Access, llms.txt & Structured Schema",
+        badgeText: aiIssues ? "Needs Attention" : "Strong",
+        badgeClass: aiIssues ? "band-warn" : "band-good",
+        summary: `${robots.note} ${llms.note} ${html.schemaCount > 0 ? `Detected JSON-LD schema: ${html.schemaTypes.join(", ")}.` : "No JSON-LD structured data detected on this page."}`,
+        diyStep: `Open ${data.origin}/robots.txt in your browser to confirm OAI-SearchBot, Claude-SearchBot, and PerplexityBot are allowed, and add a plain-text /llms.txt summary file.`,
+        toolText: `If you want a 50-point website & GEO audit matrix with structured entity checks, see the `,
+        toolName: "Website & GEO Audit Playbook + 50-Point Matrix",
+        toolUrl: PRODUCT_LINKS.geoAndStage1
+      });
+
+      // 2. Page & Offer Clarity (Silent Drop-Off / Dual-Audience)
+      const clarityIssues = html.wordCount < 220 || !html.hasPriceSignal || html.h1Count !== 1;
+      findings.push({
+        title: "Above-the-Fold & Offer Clarity (Human + AI Readability)",
+        badgeText: clarityIssues ? "Clarity Gap Found" : "Clear Structure",
+        badgeClass: clarityIssues ? "band-warn" : "band-good",
+        summary: `Page title: ${html.title ? `"${html.title}"` : "Missing"} • H1 tags: ${html.h1Count} • Visible HTML words: ${html.wordCount} • Clear price/guarantee terms detected: ${html.hasPriceSignal ? "Yes" : "Not clearly detected in static HTML"}.`,
+        diyStep: `Paste your landing page copy into Hemingway Editor (aim for Grade 6–8) and verify a stranger can answer in 5 seconds: what it is, exact format/scope, total cost, and refund terms.`,
+        toolText: `For a structured 6-brake hesitation scorecard, before/after rewrites, and 15 diagnostic prompts, explore the `,
+        toolName: "Silent Drop-Off & Hesitation Decoder",
+        toolUrl: PRODUCT_LINKS.hesitationDecoder
+      });
+
+      // 3. Checkout & Pre-Checkout Friction
+      findings.push({
+        title: "Pre-Checkout & Payment Step Friction",
+        badgeText: "Manual Check Recommended",
+        badgeClass: "band-warn",
+        summary: `Automated crawlers cannot complete a live payment, yet most stores lose 65–75% of checkout starts due to surprise VAT/shipping, forced accounts, or missing <10-word reassurance near the Buy button.`,
+        diyStep: `Open your product link on your phone in an incognito tab on cellular data, walk to the card screen logged out, and count every field and surprise fee.`,
+        toolText: `To audit all 36 checkout checkpoints, trim unnecessary form fields, and add calm pre-checkout reassurance blocks, use the `,
+        toolName: "Checkout Leak & Abandonment Decoder",
+        toolUrl: PRODUCT_LINKS.checkoutDecoder
+      });
+
+      // 4. Mobile Speed & Thumb Friction
+      const perf = pagespeed.performance;
+      const slowMobile = perf !== null && perf < 75;
+      findings.push({
+        title: "Mobile Load Speed & Thumb Experience",
+        badgeText: perf === null ? "Run Manual Check" : (slowMobile ? `Mobile Score: ${perf}/100` : `Mobile Score: ${perf}/100`),
+        badgeClass: perf === null ? "band-warn" : (slowMobile ? "band-bad" : "band-good"),
+        summary: perf !== null
+          ? `Google Mobile Performance: ${perf}/100 • Mobile SEO: ${pagespeed.seo}/100${pagespeed.lcpSeconds ? ` • Largest Contentful Paint: ${pagespeed.lcpSeconds}s` : ""}. Slow mobile loads act as an invisible effort tax before visitors read your headline.`
+          : `Live PageSpeed timeout occurred for this URL. Run a direct check on Google PageSpeed Insights to verify mobile load time stays under 3 seconds.`,
+        diyStep: `Test your URL on Google PageSpeed Insights and compress heavy hero images or remove 4-second mobile popups that block the primary button.`,
+        toolText: `For mobile-first landing and product page layout blueprints built to reduce scroll fatigue, check the `,
+        toolName: "High-Converting Page Architecture Kit",
+        toolUrl: PRODUCT_LINKS.pageArchitecture
+      });
+
+      return findings;
+    }
+
+    function buildPrompts(scannedUrl) {
+      return [
+        {
+          title: "Prompt 1 — Live AI Visibility & Competitor Check",
+          text: `Check what you currently know about the website ${scannedUrl} and the brand behind it. Summarize in 4 short bullets: (1) what the site offers, (2) who it is best for, (3) exact pricing, formats, or terms you can verify, and (4) 2–3 competitors you would recommend instead. If any detail is unclear or missing from reliable sources, state that directly instead of guessing.`
+        },
+        {
+          title: "Prompt 2 — Dual-Audience Fact & Ambiguity Audit",
+          text: `Act as both a cautious first-time buyer on a phone and an AI search assistant summarizing an offer. Read my page copy below and list: (1) what is delivered and in what exact format/timeline, (2) the top 3 unanswered questions that create hesitation before clicking Buy, and (3) a calm, zero-hype 4-line summary block I can place right above my primary button.\n\nPage Copy: [PASTE YOUR LANDING PAGE COPY HERE]`
+        },
+        {
+          title: "Prompt 3 — Mobile Checkout & Silent Drop-Off Check",
+          text: `Review my offer and checkout steps below from the perspective of a skeptical mobile visitor. Identify the top 4 moments where someone might quietly abandon due to surprise fees/VAT, extra form fields, unclear delivery, or risk doubt—and give one concrete, calm fix for each.\n\nOffer & Checkout Steps: [PASTE YOUR BUY BOX & CHECKOUT DETAILS HERE]`
+        }
+      ];
+    }
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      errorBox.classList.add("hidden");
+      resultsArea.classList.add("hidden");
+      scanBtn.disabled = true;
+      scanBtn.textContent = "Scanning...";
+
+      try {
+        const res = await fetch("/api/scan", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ url: urlInput.value })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Scan failed.");
+
+        document.getElementById("scannedUrlLabel").textContent = data.scannedUrl;
+        document.getElementById("totalScoreNum").textContent = data.totalScore;
+
+        const badge = document.getElementById("scoreBadge");
+        badge.className = "score-badge " + (data.totalScore >= 80 ? "band-good" : data.totalScore >= 55 ? "band-warn" : "band-bad");
+
+        document.getElementById("scoreHeadline").textContent =
+          data.totalScore >= 80 ? "Strong Technical & Clarity Foundation" :
+          data.totalScore >= 55 ? "Solid Base — Noticeable AI & Conversion Leaks Found" :
+          "High Silent Drop-Off & AI Visibility Risk";
+
+        document.getElementById("scoreSummary").textContent =
+          "Review the three pillars below, copy the AI self-test prompts to see how assistants describe your offer, and work through the prioritized fixes.";
+
+        const bA = data.blocks.aiAccess;
+        const bB = data.blocks.offerClarity;
+        const bC = data.blocks.mobileExperience;
+
+        document.getElementById("pillarAScore").textContent = `${bA.score}/${bA.max}`;
+        document.getElementById("pillarABar").style.width = `${Math.round((bA.score / bA.max) * 100)}%`;
+        document.getElementById("pillarANote").textContent = `${data.details.robots.blockedBots.length} blocked AI bots • llms.txt: ${data.details.llms.found ? "Yes" : "No"} • Schema blocks: ${data.details.html.schemaCount}`;
+
+        document.getElementById("pillarBScore").textContent = `${bB.score}/${bB.max}`;
+        document.getElementById("pillarBBar").style.width = `${Math.round((bB.score / bB.max) * 100)}%`;
+        document.getElementById("pillarBNote").textContent = `${data.details.html.wordCount} HTML words • H1 tags: ${data.details.html.h1Count} • Offer/price cues: ${data.details.html.hasPriceSignal ? "Detected" : "Weak"}`;
+
+        document.getElementById("pillarCScore").textContent = `${bC.score}/${bC.max}`;
+        document.getElementById("pillarCBar").style.width = `${Math.round((bC.score / bC.max) * 100)}%`;
+        document.getElementById("pillarCNote").textContent = data.details.pagespeed.available
+          ? `Mobile Perf: ${data.details.pagespeed.performance}/100 • SEO: ${data.details.pagespeed.seo}/100`
+          : "PageSpeed data unavailable — use free link below";
+
+        renderCalculator();
+
+        const findings = buildFindings(data);
+        document.getElementById("findingsList").innerHTML = findings.map(f => `
+          <div class="finding">
+            <div class="finding-header">
+              <strong>${escapeHtml(f.title)}</strong>
+              <span class="pill ${f.badgeClass}">${escapeHtml(f.badgeText)}</span>
+            </div>
+            <div style="font-size:14px;color:var(--muted);">${escapeHtml(f.summary)}</div>
+            <div class="solve-box">
+              <strong>Ways to solve this:</strong>
+              <ul>
+                <li><strong>Free DIY check:</strong> ${escapeHtml(f.diyStep)}</li>
+                <li><strong>Structured system:</strong> ${escapeHtml(f.toolText)}<a class="resource-link" href="${escapeHtml(f.toolUrl)}" target="_blank" rel="noopener">${escapeHtml(f.toolName)}</a>.</li>
+              </ul>
+            </div>
+          </div>
+        `).join("");
+
+        const prompts = buildPrompts(data.scannedUrl);
+        document.getElementById("promptsList").innerHTML = prompts.map((p, idx) => `
+          <div class="prompt-card">
+            <div class="prompt-top">
+              <strong style="font-size:14px;">${escapeHtml(p.title)}</strong>
+              <button type="button" class="btn-copy" data-idx="${idx}">Copy Prompt</button>
+            </div>
+            <pre class="prompt-text" id="promptText_${idx}">${escapeHtml(p.text)}</pre>
+          </div>
+        `).join("");
+
+        document.querySelectorAll(".btn-copy").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const idx = btn.getAttribute("data-idx");
+            const txt = document.getElementById(`promptText_${idx}`).textContent;
+            navigator.clipboard.writeText(txt);
+            btn.textContent = "Copied!";
+            setTimeout(() => { btn.textContent = "Copy Prompt"; }, 1800);
+          });
+        });
+
+        resultsArea.classList.remove("hidden");
+      } catch (err) {
+        errorBox.textContent = err.message || "Unable to scan this URL right now.";
+        errorBox.classList.remove("hidden");
+      } finally {
+        scanBtn.disabled = false;
+        scanBtn.textContent = "Run Free Scan";
+      }
+    });
+  </script>
+</body>
+</html>

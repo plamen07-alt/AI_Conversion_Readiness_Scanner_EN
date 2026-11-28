@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>AI Search &amp; Conversion Readiness Scanner — Visual Audit &amp; Revenue Simulator</title>
-  <meta name="description" content="Audit AI search bot access, offer clarity, and mobile speed with visual charts, revenue lift simulation, copy-paste AI test prompts, and practical fix options." />
+  <meta name="description" content="Audit AI search bot access, offer clarity, and mobile speed with visual charts, optional revenue lift simulation, copy-paste AI test prompts, and practical fix paths." />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
   <style>
     :root {
@@ -130,11 +130,16 @@
       font-weight: 600;
       color: var(--primary);
     }
+    .optional-hint {
+      font-size: 13px;
+      color: var(--muted);
+      margin: 8px 0 10px;
+    }
     .calc-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
       gap: 12px;
-      margin-top: 12px;
+      margin-top: 8px;
     }
     .calc-grid label {
       display: block;
@@ -197,6 +202,19 @@
     .chart-wrap {
       position: relative;
       height: 230px;
+    }
+    .chart-placeholder {
+      height: 230px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 18px;
+      background: #f8fafc;
+      border: 1px dashed #cbd5e1;
+      border-radius: 8px;
+      color: var(--muted);
+      font-size: 13.5px;
     }
     .pillars {
       display: grid;
@@ -346,10 +364,10 @@
 <body>
   <div class="container">
     <header>
-      <span class="eyebrow">Free Visual Diagnostic &amp; Simulator</span>
+      <span class="eyebrow">Free Visual Diagnostic</span>
       <h1>AI Search &amp; Conversion Readiness Scanner</h1>
       <p class="subtitle">
-        See how AI search bots and page clarity affect silent drop-offs — with visual score charts, conversion lift scenarios, copy-paste AI test prompts, and practical fix options.
+        Check whether AI search bots can read your site, whether your offer passes clarity checks, and how mobile friction affects silent drop-offs.
       </p>
     </header>
 
@@ -358,22 +376,25 @@
         <input type="text" id="urlInput" placeholder="Enter your landing page or store URL (e.g. https://yourstore.com)" required />
         <button type="submit" id="scanBtn" class="btn-primary">Run Free Scan</button>
       </form>
-      <div class="micro-note">No signup or email required &bull; Live robots.txt, llms.txt, HTML/Schema &amp; Mobile Speed check</div>
+      <div class="micro-note">No signup required &bull; Live robots.txt, llms.txt, HTML/Schema &amp; Mobile Speed check</div>
 
-      <details class="optional-calc" open>
-        <summary>Conversion &amp; Revenue Recovery Simulator (Adjust numbers to model scenarios)</summary>
+      <details class="optional-calc">
+        <summary>+ Optional: Fill in your traffic &amp; order numbers for a rough revenue estimate</summary>
+        <p class="optional-hint">
+          Leave this blank for a pure page scan. Fill in your approximate monthly visits, conversion rate, and average order value if you want a rough estimate of what small conversion improvements could add.
+        </p>
         <div class="calc-grid">
           <div>
-            <label for="sessionsInput">Monthly Visitors</label>
-            <input type="number" id="sessionsInput" value="5000" min="0" />
+            <label for="sessionsInput">Monthly Visitors (optional)</label>
+            <input type="number" id="sessionsInput" placeholder="e.g. 5000" min="0" />
           </div>
           <div>
-            <label for="cvrInput">Current Conversion Rate (%)</label>
-            <input type="number" id="cvrInput" value="1.5" step="0.1" min="0" max="100" />
+            <label for="cvrInput">Current Conversion Rate % (optional)</label>
+            <input type="number" id="cvrInput" placeholder="e.g. 1.5" step="0.1" min="0" max="100" />
           </div>
           <div>
-            <label for="aovInput">Average Order / Offer Value ($)</label>
-            <input type="number" id="aovInput" value="49" min="0" />
+            <label for="aovInput">Average Order / Offer Value $ (optional)</label>
+            <input type="number" id="aovInput" placeholder="e.g. 49" min="0" />
           </div>
         </div>
       </details>
@@ -421,12 +442,15 @@
             <div class="chart-wrap"><canvas id="pillarChart"></canvas></div>
           </div>
           <div class="chart-box">
-            <h3>Estimated Monthly Revenue Scenarios ($0 Extra Ad Spend)</h3>
-            <div class="chart-wrap"><canvas id="revenueChart"></canvas></div>
+            <h3>Estimated Monthly Revenue Scenarios (Optional)</h3>
+            <div id="revenuePlaceholder" class="chart-placeholder">
+              Enter Monthly Visitors, Conversion Rate %, and Average Order Value above if you want a rough revenue lift estimate.
+            </div>
+            <div id="revenueChartWrap" class="chart-wrap hidden"><canvas id="revenueChart"></canvas></div>
           </div>
         </div>
 
-        <div id="calcResultBox" class="calc-result"></div>
+        <div id="calcResultBox" class="calc-result hidden"></div>
 
         <div class="action-bar">
           <button type="button" id="copySummaryBtn" class="btn-secondary">Copy Audit Summary for Workbook</button>
@@ -513,54 +537,72 @@
     }
 
     function updateChartsAndCalculator() {
-      const sessions = Math.max(0, parseFloat(document.getElementById("sessionsInput").value) || 0);
-      const cvr = Math.max(0, parseFloat(document.getElementById("cvrInput").value) || 0);
-      const aov = Math.max(0, parseFloat(document.getElementById("aovInput").value) || 0);
+      const sessions = parseFloat(document.getElementById("sessionsInput").value);
+      const cvr = parseFloat(document.getElementById("cvrInput").value);
+      const aov = parseFloat(document.getElementById("aovInput").value);
+
       const box = document.getElementById("calcResultBox");
+      const placeholder = document.getElementById("revenuePlaceholder");
+      const chartWrap = document.getElementById("revenueChartWrap");
 
-      const currentRev = sessions * (cvr / 100) * aov;
-      const conservativeRev = sessions * ((cvr + 0.3) / 100) * aov;
-      const realisticRev = sessions * ((cvr + 0.7) / 100) * aov;
-      const strongRev = sessions * ((cvr + 1.2) / 100) * aov;
+      const hasInputs = sessions > 0 && cvr > 0 && aov > 0;
 
-      const extraRealistic = realisticRev - currentRev;
-      box.innerHTML = `
-        <strong>Scenario Snapshot ($0 Extra Traffic):</strong> At <strong>${sessions.toLocaleString()}</strong> monthly visitors, <strong>${cvr.toFixed(1)}%</strong> CVR, and <strong>$${aov}</strong> AOV, current estimated revenue is <strong>$${Math.round(currentRev).toLocaleString()}/mo</strong>.
-        A practical <strong>+0.7%</strong> conversion lift (${(cvr + 0.7).toFixed(1)}% CVR) from reducing hesitation and checkout friction equals roughly <strong>+$${Math.round(extraRealistic).toLocaleString()}/mo</strong> (<strong>+$${Math.round(extraRealistic * 12).toLocaleString()}/yr</strong>).
-      `;
+      if (!hasInputs) {
+        box.classList.add("hidden");
+        placeholder.classList.remove("hidden");
+        chartWrap.classList.add("hidden");
+        if (revenueChartInstance) {
+          revenueChartInstance.destroy();
+          revenueChartInstance = null;
+        }
+      } else {
+        const currentRev = sessions * (cvr / 100) * aov;
+        const conservativeRev = sessions * ((cvr + 0.3) / 100) * aov;
+        const realisticRev = sessions * ((cvr + 0.7) / 100) * aov;
+        const strongRev = sessions * ((cvr + 1.2) / 100) * aov;
+        const extraRealistic = realisticRev - currentRev;
 
-      const revCtx = document.getElementById("revenueChart").getContext("2d");
-      if (revenueChartInstance) revenueChartInstance.destroy();
-      revenueChartInstance = new Chart(revCtx, {
-        type: "bar",
-        data: {
-          labels: ["Current", "+0.3% CVR", "+0.7% CVR", "+1.2% CVR"],
-          datasets: [{
-            label: "Est. Monthly Revenue ($)",
-            data: [
-              Math.round(currentRev),
-              Math.round(conservativeRev),
-              Math.round(realisticRev),
-              Math.round(strongRev)
-            ],
-            backgroundColor: ["#94a3b8", "#60a5fa", "#1e3a8a", "#0f766e"],
-            borderRadius: 6
-          }]
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          plugins: { legend: { display: false } },
-          scales: {
-            y: {
-              beginAtZero: true,
-              ticks: {
-                callback: (v) => "$" + Number(v).toLocaleString()
+        placeholder.classList.add("hidden");
+        chartWrap.classList.remove("hidden");
+        box.classList.remove("hidden");
+        box.innerHTML = `
+          <strong>Rough Estimate ($0 Extra Traffic):</strong> At <strong>${sessions.toLocaleString()}</strong> monthly visitors, <strong>${cvr.toFixed(1)}%</strong> conversion, and <strong>$${aov}</strong> average value, current estimated revenue is <strong>$${Math.round(currentRev).toLocaleString()}/mo</strong>.
+          A practical <strong>+0.7%</strong> conversion gain (${(cvr + 0.7).toFixed(1)}%) from removing hesitation and checkout friction equals roughly <strong>+$${Math.round(extraRealistic).toLocaleString()}/mo</strong> (<strong>+$${Math.round(extraRealistic * 12).toLocaleString()}/yr</strong>).
+        `;
+
+        const revCtx = document.getElementById("revenueChart").getContext("2d");
+        if (revenueChartInstance) revenueChartInstance.destroy();
+        revenueChartInstance = new Chart(revCtx, {
+          type: "bar",
+          data: {
+            labels: ["Current", "+0.3% CVR", "+0.7% CVR", "+1.2% CVR"],
+            datasets: [{
+              label: "Est. Monthly Revenue ($)",
+              data: [
+                Math.round(currentRev),
+                Math.round(conservativeRev),
+                Math.round(realisticRev),
+                Math.round(strongRev)
+              ],
+              backgroundColor: ["#94a3b8", "#60a5fa", "#1e3a8a", "#0f766e"],
+              borderRadius: 6
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+              y: {
+                beginAtZero: true,
+                ticks: {
+                  callback: (v) => "$" + Number(v).toLocaleString()
+                }
               }
             }
           }
-        }
-      });
+        });
+      }
 
       if (lastScanData) {
         const bA = lastScanData.blocks.aiAccess;
@@ -740,7 +782,7 @@
           "High Silent Drop-Off & AI Visibility Risk";
 
         document.getElementById("scoreSummary").textContent =
-          "Compare your pillar scores against the 80% benchmark, model revenue lift scenarios, test live AI answers, and review practical fix options.";
+          "Compare your pillar scores against the 80% benchmark, test live AI answers, and review practical fix options.";
 
         const bA = data.blocks.aiAccess;
         const bB = data.blocks.offerClarity;
@@ -797,19 +839,4 @@
             const txt = document.getElementById(`promptText_${idx}`).textContent;
             navigator.clipboard.writeText(txt);
             btn.textContent = "Copied!";
-            setTimeout(() => { btn.textContent = "Copy Prompt"; }, 1800);
-          });
-        });
-
-        resultsArea.classList.remove("hidden");
-      } catch (err) {
-        errorBox.textContent = err.message || "Unable to scan this URL right now.";
-        errorBox.classList.remove("hidden");
-      } finally {
-        scanBtn.disabled = false;
-        scanBtn.textContent = "Run Free Scan";
-      }
-    });
-  </script>
-</body>
-</html>
+            setTimeout(() => { btn.textContent = "Copy Prompt"; }, 1

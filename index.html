@@ -372,7 +372,7 @@
     </header>
 
     <section class="card">
-      <form id="scanForm" class="scan-form" action="#" method="post">
+      <form id="scanForm" class="scan-form">
         <input type="text" id="urlInput" placeholder="Enter your landing page or store URL (e.g. https://yourstore.com)" required />
         <button type="submit" id="scanBtn" class="btn-primary">Run Free Scan</button>
       </form>
@@ -512,22 +512,22 @@
 
   <script>
     (function () {
-      const PRODUCT_LINKS = {
+      var PRODUCT_LINKS = {
         geoAndStage1: "https://payhip.com/b/bEDqM",
         pageArchitecture: "https://payhip.com/b/r8ILJ",
         hesitationDecoder: "https://payhip.com/b/p5324",
         checkoutDecoder: "https://payhip.com/b/K6oUb"
       };
 
-      const form = document.getElementById("scanForm");
-      const urlInput = document.getElementById("urlInput");
-      const scanBtn = document.getElementById("scanBtn");
-      const errorBox = document.getElementById("errorBox");
-      const resultsArea = document.getElementById("resultsArea");
+      var form = document.getElementById("scanForm");
+      var urlInput = document.getElementById("urlInput");
+      var scanBtn = document.getElementById("scanBtn");
+      var errorBox = document.getElementById("errorBox");
+      var resultsArea = document.getElementById("resultsArea");
 
-      let pillarChartInstance = null;
-      let revenueChartInstance = null;
-      let lastScanData = null;
+      var pillarChartInstance = null;
+      var revenueChartInstance = null;
+      var lastScanData = null;
 
       function escapeHtml(str) {
         return String(str || "")
@@ -538,15 +538,15 @@
       }
 
       function updateChartsAndCalculator() {
-        const sessions = parseFloat(document.getElementById("sessionsInput").value);
-        const cvr = parseFloat(document.getElementById("cvrInput").value);
-        const aov = parseFloat(document.getElementById("aovInput").value);
+        var sessions = parseFloat(document.getElementById("sessionsInput").value);
+        var cvr = parseFloat(document.getElementById("cvrInput").value);
+        var aov = parseFloat(document.getElementById("aovInput").value);
 
-        const box = document.getElementById("calcResultBox");
-        const placeholder = document.getElementById("revenuePlaceholder");
-        const chartWrap = document.getElementById("revenueChartWrap");
+        var box = document.getElementById("calcResultBox");
+        var placeholder = document.getElementById("revenuePlaceholder");
+        var chartWrap = document.getElementById("revenueChartWrap");
 
-        const hasInputs = sessions > 0 && cvr > 0 && aov > 0;
+        var hasInputs = sessions > 0 && cvr > 0 && aov > 0;
 
         if (!hasInputs) {
           box.classList.add("hidden");
@@ -557,11 +557,11 @@
             revenueChartInstance = null;
           }
         } else {
-          const currentRev = sessions * (cvr / 100) * aov;
-          const conservativeRev = sessions * ((cvr + 0.3) / 100) * aov;
-          const realisticRev = sessions * ((cvr + 0.7) / 100) * aov;
-          const strongRev = sessions * ((cvr + 1.2) / 100) * aov;
-          const extraRealistic = realisticRev - currentRev;
+          var currentRev = sessions * (cvr / 100) * aov;
+          var conservativeRev = sessions * ((cvr + 0.3) / 100) * aov;
+          var realisticRev = sessions * ((cvr + 0.7) / 100) * aov;
+          var strongRev = sessions * ((cvr + 1.2) / 100) * aov;
+          var extraRealistic = realisticRev - currentRev;
 
           placeholder.classList.add("hidden");
           chartWrap.classList.remove("hidden");
@@ -583,7 +583,7 @@
             Math.round(extraRealistic * 12).toLocaleString() +
             "/yr</strong>).";
 
-          const revCtx = document.getElementById("revenueChart").getContext("2d");
+          var revCtx = document.getElementById("revenueChart").getContext("2d");
           if (revenueChartInstance) revenueChartInstance.destroy();
           if (typeof Chart !== "undefined") {
             revenueChartInstance = new Chart(revCtx, {
@@ -609,7 +609,7 @@
                 scales: {
                   y: {
                     beginAtZero: true,
-                    ticks: { callback: (v) => "$" + Number(v).toLocaleString() }
+                    ticks: { callback: function (v) { return "$" + Number(v).toLocaleString(); } }
                   }
                 }
               }
@@ -618,15 +618,15 @@
         }
 
         if (lastScanData && typeof Chart !== "undefined") {
-          const bA = lastScanData.blocks.aiAccess;
-          const bB = lastScanData.blocks.offerClarity;
-          const bC = lastScanData.blocks.mobileExperience;
+          var bA = lastScanData.blocks.aiAccess;
+          var bB = lastScanData.blocks.offerClarity;
+          var bC = lastScanData.blocks.mobileExperience;
 
-          const pctA = Math.round((bA.score / bA.max) * 100);
-          const pctB = Math.round((bB.score / bB.max) * 100);
-          const pctC = Math.round((bC.score / bC.max) * 100);
+          var pctA = Math.round((bA.score / bA.max) * 100);
+          var pctB = Math.round((bB.score / bB.max) * 100);
+          var pctC = Math.round((bC.score / bC.max) * 100);
 
-          const pCtx = document.getElementById("pillarChart").getContext("2d");
+          var pCtx = document.getElementById("pillarChart").getContext("2d");
           if (pillarChartInstance) pillarChartInstance.destroy();
           pillarChartInstance = new Chart(pCtx, {
             type: "bar",
@@ -654,7 +654,7 @@
                 y: {
                   beginAtZero: true,
                   max: 100,
-                  ticks: { callback: (v) => v + "%" }
+                  ticks: { callback: function (v) { return v + "%"; } }
                 }
               }
             }
@@ -662,31 +662,35 @@
         }
       }
 
-      ["sessionsInput", "cvrInput", "aovInput"].forEach((id) => {
+      ["sessionsInput", "cvrInput", "aovInput"].forEach(function (id) {
         document.getElementById(id).addEventListener("input", updateChartsAndCalculator);
       });
 
       function buildFindings(data) {
-        const { robots, llms, html, pagespeed } = data.details;
-        const findings = [];
+        var robots = data.details.robots;
+        var llms = data.details.llms;
+        var html = data.details.html;
+        var pagespeed = data.details.pagespeed;
+        var findings = [];
 
-        const aiIssues = robots.blockedBots.length > 0 || !llms.found || html.schemaCount === 0;
+        var aiIssues = robots.blockedBots.length > 0 || !llms.found || html.schemaCount === 0;
         findings.push({
           title: "AI Search Bot Access, llms.txt & Structured Schema",
           badgeText: aiIssues ? "Needs Attention" : "Strong",
           badgeClass: aiIssues ? "band-warn" : "band-good",
-          summary: `${robots.note}${llms.note} ${html.schemaCount > 0 ? `Detected JSON-LD schema: ${html.schemaTypes.join(", ")}.` : "No JSON-LD structured data detected on this page."}`, diyStep: `Check ${data.origin}/robots.txt for OAI-SearchBot, Claude-SearchBot, and PerplexityBot rules, and add a plain-text /llms.txt summary file at your root domain.`,
+          summary: robots.note + " " + llms.note + " " + (html.schemaCount > 0 ? "Detected JSON-LD schema: " + html.schemaTypes.join(", ") + "." : "No JSON-LD structured data detected on this page."),
+          diyStep: "Check " + data.origin + "/robots.txt for OAI-SearchBot, Claude-SearchBot, and PerplexityBot rules, and add a plain-text /llms.txt summary file at your root domain.",
           toolText: "For a structured 50-point website & GEO audit matrix and entity clarity checks, review the ",
           toolName: "Website & GEO Audit Playbook + 50-Point Matrix",
           toolUrl: PRODUCT_LINKS.geoAndStage1
         });
 
-        const clarityIssues = html.wordCount < 200 || !html.hasPriceSignal || html.h1Count !== 1;
+        var clarityIssues = html.wordCount < 200 || !html.hasPriceSignal || html.h1Count !== 1;
         findings.push({
           title: "Above-the-Fold & Offer Clarity (Human + AI Readability)",
           badgeText: clarityIssues ? "Clarity Gap Found" : "Clear Structure",
           badgeClass: clarityIssues ? "band-warn" : "band-good",
-          summary: `Title: ${html.title ? `"${html.title}"` : "Missing / JS-rendered"} • H1 count: ${html.h1Count} • Static HTML words: ${html.wordCount} • Price/guarantee terms in static HTML: ${html.hasPriceSignal ? "Yes" : "Not detected"}.`,
+          summary: "Title: " + (html.title ? '"' + html.title + '"' : "Missing / JS-rendered") + " • H1 count: " + html.h1Count + " • Static HTML words: " + html.wordCount + " • Price/guarantee terms in static HTML: " + (html.hasPriceSignal ? "Yes" : "Not detected") + ".",
           diyStep: "Run your page copy through Hemingway Editor (target Grade 6-8) and verify that within 5 seconds a first-time visitor sees what it is, exact file/offer format, total price, and refund rule.",
           toolText: "To score 6 hesitation brakes, map silent doubts, and write calm rewrites, use the ",
           toolName: "Silent Drop-Off & Hesitation Decoder",
@@ -704,14 +708,14 @@
           toolUrl: PRODUCT_LINKS.checkoutDecoder
         });
 
-        const perf = pagespeed.performance;
-        const slowMobile = perf !== null && perf < 75;
+        var perf = pagespeed.performance;
+        var slowMobile = perf !== null && perf < 75;
         findings.push({
           title: "Mobile Load Speed & Thumb Experience",
-          badgeText: perf === null ? "Run Manual Check" : `Mobile Score: ${perf}/100`,
+          badgeText: perf === null ? "Run Manual Check" : "Mobile Score: " + perf + "/100",
           badgeClass: perf === null ? "band-warn" : (slowMobile ? "band-bad" : "band-good"),
           summary: perf !== null
-            ? `Mobile Performance: ${perf}/100 • Mobile SEO: ${pagespeed.seo}/100${pagespeed.lcpSeconds ? ` • LCP: ${pagespeed.lcpSeconds}s` : ""}. Slow mobile rendering increases bounce before visitors read your headline.`
+            ? "Mobile Performance: " + perf + "/100 • Mobile SEO: " + pagespeed.seo + "/100" + (pagespeed.lcpSeconds ? " • LCP: " + pagespeed.lcpSeconds + "s" : "") + ". Slow mobile rendering increases bounce before visitors read your headline."
             : "PageSpeed API did not return a live score in time for this URL. Open Google PageSpeed Insights directly to check mobile load speed and Core Web Vitals.",
           diyStep: "Open Google PageSpeed Insights for your URL, compress oversized images, and avoid early popups that cover your primary button on mobile.",
           toolText: "For clean mobile-first page blueprints and conversion structure, check the ",
@@ -726,7 +730,7 @@
         return [
           {
             title: "Prompt 1 — Live AI Visibility & Competitor Check",
-            text: `Check what you currently know about the website ${scannedUrl} and the brand behind it. Summarize in 4 short bullets: (1) what the site offers, (2) who it is best for, (3) exact pricing, formats, or terms you can verify, and (4) 2-3 competitors you would recommend instead. If any detail is unclear or missing from reliable sources, state that directly instead of guessing.`
+            text: "Check what you currently know about the website " + scannedUrl + " and the brand behind it. Summarize in 4 short bullets: (1) what the site offers, (2) who it is best for, (3) exact pricing, formats, or terms you can verify, and (4) 2-3 competitors you would recommend instead. If any detail is unclear or missing from reliable sources, state that directly instead of guessing."
           },
           {
             title: "Prompt 2 — Dual-Audience Fact & Ambiguity Audit",
@@ -739,83 +743,139 @@
         ];
       }
 
-      document.getElementById("copySummaryBtn").addEventListener("click", () => {
+      document.getElementById("copySummaryBtn").addEventListener("click", function () {
         if (!lastScanData) return;
-        const d = lastScanData;
-        const summary = [
-          `URL: ${d.scannedUrl}`,
-          `Total Readiness Score: ${d.totalScore}/100`,
-          `AI Access & Schema: ${d.blocks.aiAccess.score}/${d.blocks.aiAccess.max}`,
-          `Page & Offer Clarity: ${d.blocks.offerClarity.score}/${d.blocks.offerClarity.max}`,
-          `Mobile Speed & SEO: ${d.blocks.mobileExperience.score}/${d.blocks.mobileExperience.max}`,
-          `Blocked AI Bots: ${d.details.robots.blockedBots.length ? d.details.robots.blockedBots.join(", ") : "None"}`,
-          `llms.txt Found: ${d.details.llms.found ? "Yes" : "No"}`
+        var d = lastScanData;
+        var summary = [
+          "URL: " + d.scannedUrl,
+          "Total Readiness Score: " + d.totalScore + "/100",
+          "AI Access & Schema: " + d.blocks.aiAccess.score + "/" + d.blocks.aiAccess.max,
+          "Page & Offer Clarity: " + d.blocks.offerClarity.score + "/" + d.blocks.offerClarity.max,
+          "Mobile Speed & SEO: " + d.blocks.mobileExperience.score + "/" + d.blocks.mobileExperience.max,
+          "Blocked AI Bots: " + (d.details.robots.blockedBots.length ? d.details.robots.blockedBots.join(", ") : "None"),
+          "llms.txt Found: " + (d.details.llms.found ? "Yes" : "No")
         ].join("\n");
-        navigator.clipboard.writeText(summary);
-        const btn = document.getElementById("copySummaryBtn");
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(summary);
+        }
+        var btn = document.getElementById("copySummaryBtn");
         btn.textContent = "Summary Copied!";
-        setTimeout(() => { btn.textContent = "Copy Audit Summary for Workbook"; }, 1800);
+        setTimeout(function () { btn.textContent = "Copy Audit Summary for Workbook"; }, 1800);
       });
 
-      form.addEventListener("submit", async (e) => {
-        e.preventDefault();
+      form.addEventListener("submit", function (e) {
+        if (e && typeof e.preventDefault === "function") e.preventDefault();
         errorBox.classList.add("hidden");
         resultsArea.classList.add("hidden");
         scanBtn.disabled = true;
         scanBtn.textContent = "Scanning...";
 
-        try {
-          const res = await fetch("/api/scan", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ url: urlInput.value })
-          });
-          const data = await res.json();
-          if (!res.ok) throw new Error(data.error || "Scan failed.");
+        var target = encodeURIComponent(urlInput.value.trim());
+        fetch("/api/scan?url=" + target, { method: "GET" })
+          .then(function (res) {
+            return res.text().then(function (txt) {
+              var parsed = null;
+              try { parsed = JSON.parse(txt); } catch (parseErr) {}
+              if (!res.ok) {
+                throw new Error((parsed && parsed.error) || "Scan failed (HTTP " + res.status + ").");
+              }
+              if (!parsed) {
+                throw new Error("Invalid response from server.");
+              }
+              return parsed;
+            });
+          })
+          .then(function (data) {
+            lastScanData = data;
+            document.getElementById("scannedUrlLabel").textContent = data.scannedUrl;
+            document.getElementById("totalScoreNum").textContent = data.totalScore;
 
-          lastScanData = data;
-          document.getElementById("scannedUrlLabel").textContent = data.scannedUrl;
-          document.getElementById("totalScoreNum").textContent = data.totalScore;
+            var subNote = document.getElementById("subpathNote");
+            if (data.isSubpath) {
+              subNote.classList.remove("hidden");
+              subNote.innerHTML = "<strong>Note on Sub-URLs:</strong> <code>robots.txt</code> and <code>/llms.txt</code> are checked at the root domain (<code>" + escapeHtml(data.origin) + "</code>), while HTML and PageSpeed are checked on the specific URL entered. If a page renders mostly via client-side JavaScript or sits behind a platform wrapper, static HTML word count may look lower than what users see in a browser.";
+            } else {
+              subNote.classList.add("hidden");
+            }
 
-          const subNote = document.getElementById("subpathNote");
-          if (data.isSubpath) {
-            subNote.classList.remove("hidden");
-            subNote.innerHTML = `<strong>Note on Sub-URLs:</strong> <code>robots.txt</code> and <code>/llms.txt</code> are checked at the root domain (<code>${escapeHtml(data.origin)}</code>), while HTML and PageSpeed are checked on the specific URL entered. If a page renders mostly via client-side JavaScript or sits behind a platform wrapper, static HTML word count may look lower than what users see in a browser.`;
-          } else {
-            subNote.classList.add("hidden");
-          }
+            var badge = document.getElementById("scoreBadge");
+            badge.className = "score-badge " + (data.totalScore >= 80 ? "band-good" : data.totalScore >= 55 ? "band-warn" : "band-bad");
 
-          const badge = document.getElementById("scoreBadge");
-          badge.className = "score-badge " + (data.totalScore >= 80 ? "band-good" : data.totalScore >= 55 ? "band-warn" : "band-bad");
+            document.getElementById("scoreHeadline").textContent =
+              data.totalScore >= 80 ? "Strong Technical & Clarity Foundation" :
+              data.totalScore >= 55 ? "Solid Base — Noticeable AI & Conversion Leaks Found" :
+              "High Silent Drop-Off & AI Visibility Risk";
 
-          document.getElementById("scoreHeadline").textContent =
-            data.totalScore >= 80 ? "Strong Technical & Clarity Foundation" :
-            data.totalScore >= 55 ? "Solid Base — Noticeable AI & Conversion Leaks Found" :
-            "High Silent Drop-Off & AI Visibility Risk";
+            document.getElementById("scoreSummary").textContent =
+              "Compare your pillar scores against the 80% benchmark, test live AI answers, and review practical fix options.";
 
-          document.getElementById("scoreSummary").textContent =
-            "Compare your pillar scores against the 80% benchmark, test live AI answers, and review practical fix options.";
+            var bA = data.blocks.aiAccess;
+            var bB = data.blocks.offerClarity;
+            var bC = data.blocks.mobileExperience;
 
-          const bA = data.blocks.aiAccess;
-          const bB = data.blocks.offerClarity;
-          const bC = data.blocks.mobileExperience;
+            document.getElementById("pillarAScore").textContent = bA.score + "/" + bA.max;
+            document.getElementById("pillarABar").style.width = Math.round((bA.score / bA.max) * 100) + "%";
+            document.getElementById("pillarANote").textContent = data.details.robots.blockedBots.length + " blocked AI bots • llms.txt: " + (data.details.llms.found ? "Yes" : "No") + " • Schema: " + (data.details.html.schemaCount ? "Yes" : "No");
 
-          document.getElementById("pillarAScore").textContent = `${bA.score}/${bA.max}`;
-          document.getElementById("pillarABar").style.width = `${Math.round((bA.score / bA.max) * 100)}\%`; document.getElementById("pillarANote").textContent = `${data.details.robots.blockedBots.length} blocked AI bots • llms.txt: ${data.details.llms.found ? "Yes" : "No"} • Schema: ${data.details.html.schemaCount ? "Yes" : "No"}`;
+            document.getElementById("pillarBScore").textContent = bB.score + "/" + bB.max;
+            document.getElementById("pillarBBar").style.width = Math.round((bB.score / bB.max) * 100) + "%";
+            document.getElementById("pillarBNote").textContent = data.details.html.wordCount + " HTML words • H1 tags: " + data.details.html.h1Count + " • Offer/price cues: " + (data.details.html.hasPriceSignal ? "Yes" : "Weak");
 
-          document.getElementById("pillarBScore").textContent = `${bB.score}/${bB.max}`;
-          document.getElementById("pillarBBar").style.width = `${Math.round((bB.score / bB.max) * 100)}\%`; document.getElementById("pillarBNote").textContent = `${data.details.html.wordCount} HTML words • H1 tags: ${data.details.html.h1Count} • Offer/price cues: ${data.details.html.hasPriceSignal ? "Yes" : "Weak"}`;  document.getElementById("pillarCScore").textContent = `${bC.score}/${bC.max}`; document.getElementById("pillarCBar").style.width = `${Math.round((bC.score / bC.max) * 100)}%`;
-          document.getElementById("pillarCNote").textContent = data.details.pagespeed.available
-            ? `Mobile Perf: ${data.details.pagespeed.performance}/100 • SEO: ${data.details.pagespeed.seo}/100`
-            : "PageSpeed data unavailable — use free link below";
+            document.getElementById("pillarCScore").textContent = bC.score + "/" + bC.max;
+            document.getElementById("pillarCBar").style.width = Math.round((bC.score / bC.max) * 100) + "%";
+            document.getElementById("pillarCNote").textContent = data.details.pagespeed.available
+              ? "Mobile Perf: " + data.details.pagespeed.performance + "/100 • SEO: " + data.details.pagespeed.seo + "/100"
+              : "PageSpeed data unavailable — use free link below";
 
-          updateChartsAndCalculator();
+            updateChartsAndCalculator();
 
-          const findings = buildFindings(data);
-          document.getElementById("findingsList").innerHTML = findings.map((f) => `
-            <div class="finding">
-              <div class="finding-header">
-                <strong>${escapeHtml(f.title)}</strong>
-                <span class="pill ${f.badgeClass}">${escapeHtml(f.badgeText)}</span>
-              </div>
-              <div style="font-size:1
+            var findings = buildFindings(data);
+            document.getElementById("findingsList").innerHTML = findings.map(function (f) {
+              return (
+                '<div class="finding">' +
+                  '<div class="finding-header">' +
+                    '<strong>' + escapeHtml(f.title) + '</strong>' +
+                    '<span class="pill ' + f.badgeClass + '">' + escapeHtml(f.badgeText) + '</span>' +
+                  '</div>' +
+                  '<div style="font-size:14px;color:var(--muted);">' + escapeHtml(f.summary) + '</div>' +
+                  '<div class="solve-box">' +
+                    '<strong>Ways to solve this:</strong>' +
+                    '<ul>' +
+                      '<li><strong>Free self-check:</strong> ' + escapeHtml(f.diyStep) + '</li>' +
+                      '<li><strong>Guided system:</strong> ' + escapeHtml(f.toolText) + '<a class="resource-link" href="' + escapeHtml(f.toolUrl) + '" target="_blank" rel="noopener">' + escapeHtml(f.toolName) + '</a>.</li>' +
+                    '</ul>' +
+                  '</div>' +
+                '</div>'
+              );
+            }).join("");
+
+            var prompts = buildPrompts(data.scannedUrl);
+            document.getElementById("promptsList").innerHTML = prompts.map(function (p, idx) {
+              return (
+                '<div class="prompt-card">' +
+                  '<div class="prompt-top">' +
+                    '<strong style="font-size:14px;">' + escapeHtml(p.title) + '</strong>' +
+                    '<button type="button" class="btn-copy" data-idx="' + idx + '">Copy Prompt</button>' +
+                  '</div>' +
+                  '<pre class="prompt-text" id="promptText_' + idx + '">' + escapeHtml(p.text) + '</pre>' +
+                '</div>'
+              );
+            }).join("");
+
+            document.querySelectorAll(".btn-copy").forEach(function (btn) {
+              btn.addEventListener("click", function () {
+                var idx = btn.getAttribute("data-idx");
+                var txt = document.getElementById("promptText_" + idx).textContent;
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                  navigator.clipboard.writeText(txt);
+                }
+                btn.textContent = "Copied!";
+                setTimeout(function () { btn.textContent = "Copy Prompt"; }, 1800);
+              });
+            });
+
+            resultsArea.classList.remove("hidden");
+          })
+          .catch(function (err) {
+            errorBox.textContent = (err && err.message) || "Unable to scan this URL right now.";
+            errorBox.classList.remove("hidden");

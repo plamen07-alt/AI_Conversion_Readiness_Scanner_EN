@@ -228,6 +228,7 @@
     .chart-wrap {
       position: relative;
       height: 230px;
+      width: 100%;
     }
     .chart-placeholder {
       height: 230px;
@@ -441,11 +442,11 @@
             <div id="revenuePlaceholder" class="chart-placeholder">
               Optional: enter Monthly Visitors, Conversion Rate %, and Average Order Value if you want a rough revenue lift estimate.
             </div>
-            <div id="revenueChartWrap" class="chart-wrap hidden"><canvas id="revenueChart"></canvas></div>
+            <div id="revenueChartWrap" class="chart-wrap" style="display:none;"><canvas id="revenueChart"></canvas></div>
           </div>
         </div>
 
-        <div id="calcResultBox" class="calc-result hidden"></div>
+        <div id="calcResultBox" class="calc-result" style="display:none;"></div>
 
         <div class="action-bar">
           <button type="button" id="copySummaryBtn" class="btn-secondary">Copy Audit Summary for Workbook</button>
@@ -537,7 +538,59 @@
         errorBox.classList.remove("hidden");
       }
 
+      function drawPillarChart() {
+        var pCanvas = document.getElementById("pillarChart");
+        if (!lastScanData || !pCanvas || typeof Chart === "undefined") return;
+
+        var bA = lastScanData.blocks.aiAccess;
+        var bB = lastScanData.blocks.offerClarity;
+        var bC = lastScanData.blocks.mobileExperience;
+
+        var pctA = Math.round((bA.score / bA.max) * 100);
+        var pctB = Math.round((bB.score / bB.max) * 100);
+        var pctC = Math.round((bC.score / bC.max) * 100);
+
+        if (pillarChartInstance) {
+          pillarChartInstance.destroy();
+          pillarChartInstance = null;
+        }
+
+        pillarChartInstance = new Chart(pCanvas.getContext("2d"), {
+          type: "bar",
+          data: {
+            labels: ["AI Access & Schema", "Page & Offer Clarity", "Mobile Speed & SEO"],
+            datasets: [
+              {
+                label: "Your Score (%)",
+                data: [pctA, pctB, pctC],
+                backgroundColor: "#1e3a8a",
+                borderRadius: 6
+              },
+              {
+                label: "Target Benchmark (80%)",
+                data: [80, 80, 80],
+                backgroundColor: "#cbd5e1",
+                borderRadius: 6
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+              y: {
+                beginAtZero: true,
+                max: 100,
+                ticks: { callback: function (v) { return v + "%"; } }
+              }
+            }
+          }
+        });
+      }
+
       function updateChartsAndCalculator() {
+        drawPillarChart();
+
         var sEl = document.getElementById("sessionsInput");
         var cEl = document.getElementById("cvrInput");
         var aEl = document.getElementById("aovInput");
@@ -552,119 +605,80 @@
         var hasInputs = sessions > 0 && cvr > 0 && aov > 0;
 
         if (!hasInputs) {
-          if (box) box.classList.add("hidden");
-          if (placeholder) placeholder.classList.remove("hidden");
-          if (chartWrap) chartWrap.classList.add("hidden");
+          if (box) box.style.display = "none";
+          if (placeholder) placeholder.style.display = "flex";
+          if (chartWrap) chartWrap.style.display = "none";
           if (revenueChartInstance) {
             revenueChartInstance.destroy();
             revenueChartInstance = null;
           }
-        } else {
-          var currentRev = sessions * (cvr / 100) * aov;
-          var conservativeRev = sessions * ((cvr + 0.3) / 100) * aov;
-          var realisticRev = sessions * ((cvr + 0.7) / 100) * aov;
-          var strongRev = sessions * ((cvr + 1.2) / 100) * aov;
-          var extraRealistic = realisticRev - currentRev;
-
-          if (placeholder) placeholder.classList.add("hidden");
-          if (chartWrap) chartWrap.classList.remove("hidden");
-          if (box) {
-            box.classList.remove("hidden");
-            box.innerHTML =
-              "<strong>Rough Estimate ($0 Extra Traffic):</strong> At <strong>" +
-              sessions.toLocaleString() +
-              "</strong> monthly visitors, <strong>" +
-              cvr.toFixed(1) +
-              "%</strong> conversion, and <strong>$" +
-              aov +
-              "</strong> average value, current estimated revenue is <strong>$" +
-              Math.round(currentRev).toLocaleString() +
-              "/mo</strong>. A practical <strong>+0.7%</strong> conversion gain (" +
-              (cvr + 0.7).toFixed(1) +
-              "%) from removing hesitation and checkout friction equals roughly <strong>+$" +
-              Math.round(extraRealistic).toLocaleString() +
-              "/mo</strong> (<strong>+$" +
-              Math.round(extraRealistic * 12).toLocaleString() +
-              "/yr</strong>).";
-          }
-
-          var revCanvas = document.getElementById("revenueChart");
-          if (revCanvas && typeof Chart !== "undefined") {
-            if (revenueChartInstance) revenueChartInstance.destroy();
-            revenueChartInstance = new Chart(revCanvas.getContext("2d"), {
-              type: "bar",
-              data: {
-                labels: ["Current", "+0.3% CVR", "+0.7% CVR", "+1.2% CVR"],
-                datasets: [{
-                  label: "Est. Monthly Revenue ($)",
-                  data: [
-                    Math.round(currentRev),
-                    Math.round(conservativeRev),
-                    Math.round(realisticRev),
-                    Math.round(strongRev)
-                  ],
-                  backgroundColor: ["#94a3b8", "#60a5fa", "#1e3a8a", "#0f766e"],
-                  borderRadius: 6
-                }]
-              },
-              options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                plugins: { legend: { display: false } },
-                scales: {
-                  y: {
-                    beginAtZero: true,
-                    ticks: { callback: function (v) { return "$" + Number(v).toLocaleString(); } }
-                  }
-                }
-              }
-            });
-          }
+          return;
         }
 
-        var pCanvas = document.getElementById("pillarChart");
-        if (lastScanData && pCanvas && typeof Chart !== "undefined") {
-          var bA = lastScanData.blocks.aiAccess;
-          var bB = lastScanData.blocks.offerClarity;
-          var bC = lastScanData.blocks.mobileExperience;
+        var currentRev = sessions * (cvr / 100) * aov;
+        var conservativeRev = sessions * ((cvr + 0.3) / 100) * aov;
+        var realisticRev = sessions * ((cvr + 0.7) / 100) * aov;
+        var strongRev = sessions * ((cvr + 1.2) / 100) * aov;
+        var extraRealistic = realisticRev - currentRev;
 
-          var pctA = Math.round((bA.score / bA.max) * 100);
-          var pctB = Math.round((bB.score / bB.max) * 100);
-          var pctC = Math.round((bC.score / bC.max) * 100);
+        if (placeholder) placeholder.style.display = "none";
+        if (chartWrap) chartWrap.style.display = "block";
+        if (box) {
+          box.style.display = "block";
+          box.innerHTML =
+            "<strong>Rough Estimate ($0 Extra Traffic):</strong> At <strong>" +
+            sessions.toLocaleString() +
+            "</strong> monthly visitors, <strong>" +
+            cvr.toFixed(1) +
+            "%</strong> conversion, and <strong>$" +
+            aov +
+            "</strong> average value, current estimated revenue is <strong>$" +
+            Math.round(currentRev).toLocaleString() +
+            "/mo</strong>. A practical <strong>+0.7%</strong> conversion gain (" +
+            (cvr + 0.7).toFixed(1) +
+            "%) from removing hesitation and checkout friction equals roughly <strong>+$" +
+            Math.round(extraRealistic).toLocaleString() +
+            "/mo</strong> (<strong>+$" +
+            Math.round(extraRealistic * 12).toLocaleString() +
+            "/yr</strong>).";
+        }
 
-          if (pillarChartInstance) pillarChartInstance.destroy();
-          pillarChartInstance = new Chart(pCanvas.getContext("2d"), {
+        setTimeout(function () {
+          var revCanvas = document.getElementById("revenueChart");
+          if (!revCanvas || typeof Chart === "undefined") return;
+          if (revenueChartInstance) {
+            revenueChartInstance.destroy();
+            revenueChartInstance = null;
+          }
+          revenueChartInstance = new Chart(revCanvas.getContext("2d"), {
             type: "bar",
             data: {
-              labels: ["AI Access & Schema", "Page & Offer Clarity", "Mobile Speed & SEO"],
-              datasets: [
-                {
-                  label: "Your Score (%)",
-                  data: [pctA, pctB, pctC],
-                  backgroundColor: "#1e3a8a",
-                  borderRadius: 6
-                },
-                {
-                  label: "Target Benchmark (80%)",
-                  data: [80, 80, 80],
-                  backgroundColor: "#cbd5e1",
-                  borderRadius: 6
-                }
-              ]
+              labels: ["Current", "+0.3% CVR", "+0.7% CVR", "+1.2% CVR"],
+              datasets: [{
+                label: "Est. Monthly Revenue ($)",
+                data: [
+                  Math.round(currentRev),
+                  Math.round(conservativeRev),
+                  Math.round(realisticRev),
+                  Math.round(strongRev)
+                ],
+                backgroundColor: ["#94a3b8", "#60a5fa", "#1e3a8a", "#0f766e"],
+                borderRadius: 6
+              }]
             },
             options: {
               responsive: true,
               maintainAspectRatio: false,
+              plugins: { legend: { display: false } },
               scales: {
                 y: {
                   beginAtZero: true,
-                  max: 100,
-                  ticks: { callback: function (v) { return v + "%"; } }
+                  ticks: { callback: function (v) { return "$" + Number(v).toLocaleString(); } }
                 }
               }
             }
           });
-        }
+        }, 0);
       }
 
       ["sessionsInput", "cvrInput", "aovInput"].forEach(function (id) {
@@ -840,7 +854,7 @@
                 ? "Mobile Perf: " + data.details.pagespeed.performance + "/100 • SEO: " + data.details.pagespeed.seo + "/100"
                 : "PageSpeed data unavailable — use free link below";
 
-              updateChartsAndCalculator();
+              setTimeout(updateChartsAndCalculator, 0);
 
               var findings = buildFindings(data);
               document.getElementById("findingsList").innerHTML = findings.map(function (f) {
@@ -898,3 +912,5 @@
       }
     })();
   </script>
+</body>
+</html>

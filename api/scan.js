@@ -31,7 +31,7 @@ async function safeFetchText(url, timeoutMs = 6000) {
       signal: controller.signal,
       redirect: "follow",
       headers: {
-        "User-Agent": "Mozilla/5.0 (compatible; ConversionClarityScanner/1.0)"
+        "User-Agent": "Mozilla/5.0 (compatible; ConversionClarityScanner/2.0)"
       }
     });
     const contentType = String(res.headers.get("content-type") || "");
@@ -202,6 +202,7 @@ export default async function handler(req, res) {
 
     const origin = parsed.origin;
     const targetUrl = parsed.href;
+    const isSubpath = parsed.pathname && parsed.pathname !== "/" && parsed.pathname.length > 1;
 
     const robotsRes = await safeFetchText(`${origin}/robots.txt`, 5000);
     const robotsAnalysis = analyzeRobots(robotsRes.ok ? robotsRes.text : "");
@@ -243,7 +244,7 @@ export default async function handler(req, res) {
       ? `&key=${encodeURIComponent(process.env.PAGESPEED_API_KEY)}`
       : "";
     const psiUrl = `https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=${encodeURIComponent(targetUrl)}&strategy=mobile&category=performance&category=seo${apiKey}`;
-    const psiRes = await safeFetchText(psiUrl, 12000);
+    const psiRes = await safeFetchText(psiUrl, 16000);
 
     if (psiRes.ok && psiRes.text) {
       try {
@@ -264,9 +265,7 @@ export default async function handler(req, res) {
         if (typeof lcpMs === "number") {
           lcpSeconds = Number((lcpMs / 1000).toFixed(1));
         }
-      } catch {
-        // Keep fallback scores if PageSpeed payload is unexpected
-      }
+      } catch {}
     }
 
     const blockA = robotsAnalysis.points + llmsPoints + htmlAnalysis.schemaPoints;
@@ -277,6 +276,7 @@ export default async function handler(req, res) {
     return res.status(200).json({
       scannedUrl: targetUrl,
       origin,
+      isSubpath,
       totalScore,
       blocks: {
         aiAccess: { score: blockA, max: 30 },
@@ -289,7 +289,7 @@ export default async function handler(req, res) {
           found: llmsFound,
           points: llmsPoints,
           note: llmsFound
-            ? "/llms.txt detected — AI assistants have a clean summary map."
+            ? "/llms.txt detected at root — AI assistants have a clean summary map."
             : "No /llms.txt file found at root. Adding one helps AI tools summarize your site accurately."
         },
         htmlFetchOk: pageRes.ok,

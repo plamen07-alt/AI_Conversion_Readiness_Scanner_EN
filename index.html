@@ -4,376 +4,229 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>AI Search &amp; Conversion Readiness Scanner</title>
-  <meta name="description" content="Audit AI search bot access, offer clarity, and mobile speed with visual charts, optional revenue lift simulation, and copy-paste AI prompts." />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
   <style>
-    :root {
-      --bg: #f8fafc;
-      --surface: #ffffff;
-      --text: #0f172a;
-      --muted: #475569;
-      --border: #e2e8f0;
-      --primary: #1e3a8a;
-      --primary-hover: #1d4ed8;
-      --good-bg: #ecfdf5;
-      --good-text: #065f46;
-      --warn-bg: #fffbeb;
-      --warn-text: #92400e;
-      --bad-bg: #fef2f2;
-      --bad-text: #991b1b;
-      --radius: 12px;
-    }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      line-height: 1.55;
-    }
-    .container {
-      max-width: 980px;
-      margin: 0 auto;
-      padding: 28px 18px 72px;
-    }
-    header {
-      text-align: center;
-      margin-bottom: 24px;
-    }
-    .eyebrow {
-      display: inline-block;
-      font-size: 12px;
-      font-weight: 700;
-      letter-spacing: 0.04em;
-      text-transform: uppercase;
-      color: var(--primary);
-      background: #eff6ff;
-      padding: 5px 12px;
-      border-radius: 999px;
-      margin-bottom: 10px;
-    }
-    h1 {
-      font-size: clamp(1.65rem, 3.2vw, 2.3rem);
-      line-height: 1.2;
-      margin: 0 0 10px;
-      font-weight: 800;
-    }
-    .subtitle {
-      color: var(--muted);
-      max-width: 700px;
-      margin: 0 auto;
-      font-size: 1.02rem;
-    }
-    .card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 22px;
-      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
-      margin-bottom: 20px;
-    }
-    .scan-form {
-      display: flex;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
-    .scan-form input[type="text"] {
-      flex: 1 1 340px;
-      padding: 14px 16px;
-      font-size: 16px;
-      border: 1px solid #cbd5e1;
-      border-radius: 10px;
-      outline: none;
-    }
-    .scan-form input[type="text"]:focus {
-      border-color: var(--primary);
-      box-shadow: 0 0 0 3px rgba(30, 58, 138, 0.12);
-    }
-    .btn-primary {
-      background: var(--primary);
-      color: #fff;
-      border: none;
-      border-radius: 10px;
-      padding: 14px 22px;
-      font-size: 15px;
-      font-weight: 600;
-      cursor: pointer;
-      white-space: nowrap;
-    }
-    .btn-primary:hover { background: var(--primary-hover); }
-    .btn-primary:disabled { opacity: 0.65; cursor: wait; }
-    .btn-secondary {
-      background: #f1f5f9;
-      color: var(--text);
-      border: 1px solid #cbd5e1;
-      border-radius: 9px;
-      padding: 8px 14px;
-      font-size: 13.5px;
-      font-weight: 600;
-      cursor: pointer;
-      display: inline-block;
-    }
-    .btn-secondary:hover { background: #e2e8f0; }
-    .micro-note {
-      font-size: 13px;
-      color: var(--muted);
-      margin-top: 10px;
-    }
-    details.optional-calc {
-      margin-top: 14px;
-      border-top: 1px solid var(--border);
-      padding-top: 12px;
-    }
-    details.optional-calc summary {
-      cursor: pointer;
-      font-size: 14px;
-      font-weight: 600;
-      color: var(--primary);
-    }
-    .optional-hint {
-      font-size: 13px;
-      color: var(--muted);
-      margin: 8px 0 10px;
-    }
-    .calc-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-      gap: 12px;
-      margin-top: 8px;
-    }
-    .calc-grid label {
-      display: block;
-      font-size: 12px;
-      color: var(--muted);
-      margin-bottom: 4px;
-    }
-    .calc-grid input {
-      width: 100%;
-      padding: 10px 12px;
-      border: 1px solid #cbd5e1;
-      border-radius: 8px;
-      font-size: 14px;
-    }
+    body { font-family: Arial, sans-serif; background: #f8fafc; color: #0f172a; margin: 0; padding: 24px; }
+    .wrap { max-width: 920px; margin: 0 auto; }
+    .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 20px; margin-bottom: 18px; }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; }
+    input[type="text"], input[type="number"] { padding: 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 15px; }
+    input[type="text"] { flex: 1 1 320px; }
+    button { background: #1e3a8a; color: #fff; border: 0; border-radius: 8px; padding: 12px 20px; font-size: 15px; font-weight: 600; cursor: pointer; }
+    button:disabled { opacity: 0.6; }
     .hidden { display: none; }
-    .score-hero {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 20px;
-      flex-wrap: wrap;
-    }
-    .score-badge {
-      min-width: 136px;
-      text-align: center;
-      padding: 16px 20px;
-      border-radius: 12px;
-      font-weight: 800;
-    }
-    .score-badge .num { font-size: 2.35rem; line-height: 1; }
-    .score-badge .denom { font-size: 0.9rem; font-weight: 600; opacity: 0.85; }
-    .band-good { background: var(--good-bg); color: var(--good-text); }
-    .band-warn { background: var(--warn-bg); color: var(--warn-text); }
-    .band-bad { background: var(--bad-bg); color: var(--bad-text); }
-    .context-banner {
-      background: #f8fafc;
-      border: 1px solid #cbd5e1;
-      border-radius: 10px;
-      padding: 12px 14px;
-      margin-top: 14px;
-      font-size: 13.5px;
-      color: var(--muted);
-    }
-    .charts-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
-      gap: 18px;
-      margin-top: 18px;
-    }
-    .chart-box {
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 14px;
-      background: #fcfdff;
-    }
-    .chart-box h3 {
-      margin: 0 0 8px;
-      font-size: 0.98rem;
-    }
-    .chart-wrap {
-      position: relative;
-      height: 230px;
-    }
-    .chart-placeholder {
-      height: 230px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      text-align: center;
-      padding: 18px;
-      background: #f8fafc;
-      border: 1px dashed #cbd5e1;
-      border-radius: 8px;
-      color: var(--muted);
-      font-size: 13.5px;
-    }
-    .pillars {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-      gap: 14px;
-      margin-top: 18px;
-    }
-    .pillar {
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 14px;
-      background: #fcfdff;
-    }
-    .pillar-top {
-      display: flex;
-      justify-content: space-between;
-      font-weight: 700;
-      font-size: 14px;
-      margin-bottom: 6px;
-    }
-    .bar {
-      height: 8px;
-      background: #e2e8f0;
-      border-radius: 999px;
-      overflow: hidden;
-      margin-bottom: 8px;
-    }
-    .bar > span {
-      display: block;
-      height: 100%;
-      background: var(--primary);
-    }
-    .finding {
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 16px;
-      margin-bottom: 14px;
-    }
-    .finding-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      flex-wrap: wrap;
-      margin-bottom: 8px;
-    }
-    .pill {
-      font-size: 12px;
-      font-weight: 700;
-      padding: 3px 10px;
-      border-radius: 999px;
-    }
-    .solve-box {
-      background: #f8fafc;
-      border-left: 3px solid var(--primary);
-      padding: 12px 14px;
-      border-radius: 0 8px 8px 0;
-      margin-top: 10px;
-      font-size: 14px;
-    }
-    .solve-box ul {
-      margin: 6px 0 0;
-      padding-left: 18px;
-    }
-    .solve-box li { margin-bottom: 6px; }
-    .prompt-card {
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 14px;
-      margin-bottom: 12px;
-      background: #fcfdff;
-    }
-    .prompt-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-      margin-bottom: 8px;
-    }
-    .btn-copy {
-      background: #eff6ff;
-      color: var(--primary);
-      border: 1px solid #bfdbfe;
-      border-radius: 8px;
-      padding: 6px 12px;
-      font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-    .btn-copy:hover { background: #dbeafe; }
-    pre.prompt-text {
-      white-space: pre-wrap;
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 12.5px;
-      background: #f1f5f9;
-      padding: 10px 12px;
-      border-radius: 8px;
-      margin: 0;
-      color: #1e293b;
-    }
-    .tools-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-      gap: 12px;
-    }
-    .tool-item {
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 13px;
-      font-size: 13.5px;
-    }
-    .tool-item a {
-      color: var(--primary);
-      font-weight: 700;
-      text-decoration: none;
-    }
-    .tool-item a:hover { text-decoration: underline; }
-    .calc-result {
-      background: #eff6ff;
-      border: 1px solid #bfdbfe;
-      border-radius: 10px;
-      padding: 14px 16px;
-      margin-top: 14px;
-      font-size: 14.5px;
-    }
-    .action-bar {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      margin-top: 14px;
-    }
-    a.resource-link {
-      color: var(--primary);
-      font-weight: 600;
-      text-decoration: underline;
-    }
-    .error-box {
-      background: var(--bad-bg);
-      color: var(--bad-text);
-      padding: 12px 14px;
-      border-radius: 10px;
-      margin-top: 12px;
-      font-size: 14px;
-    }
+    .err { background: #fef2f2; color: #991b1b; padding: 12px; border-radius: 8px; margin-top: 12px; }
+    .pillars { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-top: 14px; }
+    .box { border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px; background: #fcfdff; }
+    .charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; margin-top: 16px; }
+    .chart-box { height: 220px; position: relative; }
+    .calc-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin-top: 10px; }
+    .finding { border: 1px solid #e2e8f0; border-radius: 8px; padding: 14px; margin-bottom: 12px; }
+    pre { white-space: pre-wrap; background: #f1f5f9; padding: 10px; border-radius: 8px; font-size: 12.5px; }
+    a { color: #1e3a8a; font-weight: 600; }
   </style>
 </head>
 <body>
-  <div class="container">
-    <header>
-      <span class="eyebrow">Free Visual Diagnostic</span>
-      <h1>AI Search &amp; Conversion Readiness Scanner</h1>
-      <p class="subtitle">
-        Check whether AI search bots can read your site, whether your offer passes clarity checks, and how mobile friction affects silent drop-offs.
-      </p>
-    </header>
+  <div class="wrap">
+    <div class="card" style="text-align:center;">
+      <h1 style="margin:0 0 8px;">AI Search &amp; Conversion Readiness Scanner</h1>
+      <p style="margin:0;color:#475569;">Check AI bot access, offer clarity, and mobile speed.</p>
+    </div>
 
-    <section class="card">
-      <form id="scanForm" class="scan-form">
-        <input type="text" id="urlInput" placeholder="Enter your landing page or store URL (e.g. https://yourstore.com)" required />
-        <button type="submit" id="scanBtn" class="btn-primary">Run Free Scan</button>
-      </form>
-      <div class="micro
+    <div class="card">
+      <div class="row">
+        <input type="text" id="urlInput" placeholder="Enter URL (e.g. https://payhip.com/b/p5324)" />
+        <button type="button" id="scanBtn">Run Free Scan</button>
+      </div>
+
+      <details style="margin-top:14px;">
+        <summary style="cursor:pointer;font-weight:600;color:#1e3a8a;">+ Optional: Fill in traffic &amp; order numbers for a rough revenue estimate</summary>
+        <p style="font-size:13px;color:#475569;margin:8px 0;">Optional: enter your numbers only if you want an estimated revenue lift view.</p>
+        <div class="calc-grid">
+          <input type="number" id="sessionsInput" placeholder="Monthly visitors (optional)" min="0" />
+          <input type="number" id="cvrInput" placeholder="Conversion rate % (optional)" step="0.1" min="0" />
+          <input type="number" id="aovInput" placeholder="Avg order value $ (optional)" min="0" />
+        </div>
+      </details>
+
+      <div id="errBox" class="err hidden"></div>
+    </div>
+
+    <div id="results" class="hidden">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+          <div>
+            <div style="font-size:13px;color:#475569;">Scanned URL: <strong id="scannedUrl"></strong></div>
+            <h2 id="headline" style="margin:4px 0 0;"></h2>
+          </div>
+          <div style="font-size:28px;font-weight:800;background:#eff6ff;color:#1e3a8a;padding:12px 18px;border-radius:10px;">
+            <span id="totalScore">0</span><span style="font-size:14px;font-weight:600;">/100</span>
+          </div>
+        </div>
+
+        <div class="pillars">
+          <div class="box"><strong>1. AI Bot &amp; Schema:</strong> <span id="pA">0/30</span><div id="pANote" style="font-size:13px;color:#475569;margin-top:4px;"></div></div>
+          <div class="box"><strong>2. Page Clarity:</strong> <span id="pB">0/30</span><div id="pBNote" style="font-size:13px;color:#475569;margin-top:4px;"></div></div>
+          <div class="box"><strong>3. Mobile Speed &amp; SEO:</strong> <span id="pC">0/40</span><div id="pCNote" style="font-size:13px;color:#475569;margin-top:4px;"></div></div>
+        </div>
+
+        <div class="charts">
+          <div class="box">
+            <h3 style="margin:0 0 8px;">Score vs. 80% Benchmark</h3>
+            <div class="chart-box"><canvas id="pillarChart"></canvas></div>
+          </div>
+          <div class="box">
+            <h3 style="margin:0 0 8px;">Revenue Scenarios (Optional)</h3>
+            <div id="revEmpty" style="height:220px;display:flex;align-items:center;justify-content:center;text-align:center;color:#475569;font-size:13px;border:1px dashed #cbd5e1;border-radius:8px;padding:12px;">
+              Enter visitors, conversion %, and order value above to model revenue scenarios.
+            </div>
+            <div id="revChartWrap" class="chart-box hidden"><canvas id="revChart"></canvas></div>
+          </div>
+        </div>
+
+        <div id="revSummary" class="hidden" style="margin-top:12px;background:#eff6ff;padding:12px;border-radius:8px;font-size:14px;"></div>
+      </div>
+
+      <div class="card">
+        <h2 style="margin:0 0 12px;">Findings &amp; Solutions</h2>
+        <div id="findingsBox"></div>
+      </div>
+
+      <div class="card">
+        <h2 style="margin:0 0 12px;">AI Self-Test Prompts</h2>
+        <div id="promptsBox"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var btn = document.getElementById("scanBtn");
+      var input = document.getElementById("urlInput");
+      var errBox = document.getElementById("errBox");
+      var results = document.getElementById("results");
+      var pChart = null;
+      var rChart = null;
+      var lastData = null;
+
+      function showErr(msg) {
+        errBox.textContent = msg;
+        errBox.classList.remove("hidden");
+      }
+
+      function renderCharts() {
+        if (typeof Chart === "undefined") return;
+
+        if (lastData) {
+          var a = Math.round((lastData.blocks.aiAccess.score / lastData.blocks.aiAccess.max) * 100);
+          var b = Math.round((lastData.blocks.offerClarity.score / lastData.blocks.offerClarity.max) * 100);
+          var c = Math.round((lastData.blocks.mobileExperience.score / lastData.blocks.mobileExperience.max) * 100);
+          if (pChart) pChart.destroy();
+          pChart = new Chart(document.getElementById("pillarChart").getContext("2d"), {
+            type: "bar",
+            data: {
+              labels: ["AI Access", "Clarity", "Mobile/SEO"],
+              datasets: [
+                { label: "Score %", data: [a, b, c], backgroundColor: "#1e3a8a" },
+                { label: "Target 80%", data: [80, 80, 80], backgroundColor: "#cbd5e1" }
+              ]
+            },
+            options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, max: 100 } } }
+          });
+        }
+
+        var s = parseFloat(document.getElementById("sessionsInput").value);
+        var cvr = parseFloat(document.getElementById("cvrInput").value);
+        var aov = parseFloat(document.getElementById("aovInput").value);
+        var revEmpty = document.getElementById("revEmpty");
+        var revWrap = document.getElementById("revChartWrap");
+        var revSum = document.getElementById("revSummary");
+
+        if (!(s > 0 && cvr > 0 && aov > 0)) {
+          revEmpty.classList.remove("hidden");
+          revWrap.classList.add("hidden");
+          revSum.classList.add("hidden");
+          if (rChart) { rChart.destroy(); rChart = null; }
+          return;
+        }
+
+        var cur = Math.round(s * (cvr / 100) * aov);
+        var m03 = Math.round(s * ((cvr + 0.3) / 100) * aov);
+        var m07 = Math.round(s * ((cvr + 0.7) / 100) * aov);
+        var m12 = Math.round(s * ((cvr + 1.2) / 100) * aov);
+
+        revEmpty.classList.add("hidden");
+        revWrap.classList.remove("hidden");
+        revSum.classList.remove("hidden");
+        revSum.innerHTML = "Current est. revenue: <strong>$" + cur.toLocaleString() + "/mo</strong>. At <strong>+0.7% CVR</strong>: <strong>$" + m07.toLocaleString() + "/mo</strong> (+$" + (m07 - cur).toLocaleString() + "/mo).";
+
+        if (rChart) rChart.destroy();
+        rChart = new Chart(document.getElementById("revChart").getContext("2d"), {
+          type: "bar",
+          data: {
+            labels: ["Current", "+0.3%", "+0.7%", "+1.2%"],
+            datasets: [{ label: "Monthly $", data: [cur, m03, m07, m12], backgroundColor: ["#94a3b8", "#60a5fa", "#1e3a8a", "#0f766e"] }]
+          },
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
+        });
+      }
+
+      ["sessionsInput", "cvrInput", "aovInput"].forEach(function (id) {
+        document.getElementById(id).addEventListener("input", renderCharts);
+      });
+
+      btn.addEventListener("click", function () {
+        var raw = (input.value || "").trim();
+        errBox.classList.add("hidden");
+        if (!raw) {
+          showErr("Please enter a URL first.");
+          return;
+        }
+
+        btn.disabled = true;
+        btn.textContent = "Scanning...";
+
+        fetch("/api/scan?url=" + encodeURIComponent(raw))
+          .then(function (r) { return r.json(); })
+          .then(function (data) {
+            if (data.error) {
+              showErr(data.error);
+              return;
+            }
+            lastData = data;
+            results.classList.remove("hidden");
+            document.getElementById("scannedUrl").textContent = data.scannedUrl;
+            document.getElementById("totalScore").textContent = data.totalScore;
+            document.getElementById("headline").textContent = data.totalScore >= 80 ? "Strong Foundation" : (data.totalScore >= 55 ? "Moderate Gaps Found" : "High Drop-Off / AI Visibility Risk");
+
+            document.getElementById("pA").textContent = data.blocks.aiAccess.score + "/" + data.blocks.aiAccess.max;
+            document.getElementById("pANote").textContent = data.details.robots.note;
+
+            document.getElementById("pB").textContent = data.blocks.offerClarity.score + "/" + data.blocks.offerClarity.max;
+            document.getElementById("pBNote").textContent = "Words: " + data.details.html.wordCount + " | H1: " + data.details.html.h1Count;
+
+            document.getElementById("pC").textContent = data.blocks.mobileExperience.score + "/" + data.blocks.mobileExperience.max;
+            document.getElementById("pCNote").textContent = data.details.pagespeed.available ? ("Mobile: " + data.details.pagespeed.performance + "/100") : "Check PageSpeed manually";
+
+            document.getElementById("findingsBox").innerHTML =
+              '<div class="finding"><strong>AI Access &amp; GEO</strong><p style="margin:6px 0;">' + data.details.robots.note + " " + data.details.llms.note + '</p><a href="https://payhip.com/b/bEDqM" target="_blank">Website &amp; GEO Audit Playbook</a></div>' +
+              '<div class="finding"><strong>Offer Clarity &amp; Hesitation</strong><p style="margin:6px 0;">Check headline clarity, exact offer format, price, and refund terms above the fold.</p><a href="https://payhip.com/b/p5324" target="_blank">Silent Drop-Off &amp; Hesitation Decoder</a></div>' +
+              '<div class="finding"><strong>Checkout Friction</strong><p style="margin:6px 0;">Test checkout on mobile for surprise fees, extra fields, or missing reassurance.</p><a href="https://payhip.com/b/K6oUb" target="_blank">Checkout Leak &amp; Abandonment Decoder</a></div>';
+
+            document.getElementById("promptsBox").innerHTML =
+              '<pre>Summarize ' + data.scannedUrl + ' in 4 bullets: (1) what it offers, (2) who it is for, (3) verifiable pricing/terms, (4) alternatives. State clearly if details are missing.</pre>';
+
+            renderCharts();
+          })
+          .catch(function (e) {
+            showErr(e.message || "Scan failed.");
+          })
+          .finally(function () {
+            btn.disabled = false;
+            btn.textContent = "Run Free Scan";
+          });
+      });
+    })();
+  </script>
+</body>
+</html>

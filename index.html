@@ -489,4 +489,188 @@
             <p style="margin:6px 0 0;color:var(--muted);">Simplify dense sentences and jargon so mobile readers grasp your value fast.</p>
           </div>
           <div class="tool-item">
-            <a href="
+            <a href="https://webaim.org/resources/contrastchecker/" target="_blank" rel="noopener">WebAIM Contrast Checker &rarr;</a>
+            <p style="margin:6px 0 0;color:var(--muted);">Verify text and CTA contrast stays clear on bright phone screens.</p>
+          </div>
+          <div class="tool-item">
+            <a href="https://analytics.google.com/" target="_blank" rel="noopener">Google Analytics 4 (GA4) &rarr;</a>
+            <p style="margin:6px 0 0;color:var(--muted);">Track baseline visits and conversion rate before and after page adjustments.</p>
+          </div>
+          <div class="tool-item">
+            <a href="https://tally.so/" target="_blank" rel="noopener">Tally / Google Forms &rarr;</a>
+            <p style="margin:6px 0 0;color:var(--muted);">Ask one quick question: &ldquo;What almost stopped you from ordering today?&rdquo;</p>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var PRODUCT_LINKS = {
+        geoAndStage1: "https://payhip.com/b/bEDqM",
+        pageArchitecture: "https://payhip.com/b/r8ILJ",
+        hesitationDecoder: "https://payhip.com/b/p5324",
+        checkoutDecoder: "https://payhip.com/b/K6oUb"
+      };
+
+      var urlInput = document.getElementById("urlInput");
+      var scanBtn = document.getElementById("scanBtn");
+      var errorBox = document.getElementById("errorBox");
+      var resultsArea = document.getElementById("resultsArea");
+
+      var pillarChartInstance = null;
+      var revenueChartInstance = null;
+      var lastScanData = null;
+
+      function escapeHtml(str) {
+        return String(str || "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function showError(msg) {
+        errorBox.textContent = msg;
+        errorBox.classList.remove("hidden");
+      }
+
+      function updateChartsAndCalculator() {
+        var sessions = parseFloat(document.getElementById("sessionsInput").value);
+        var cvr = parseFloat(document.getElementById("cvrInput").value);
+        var aov = parseFloat(document.getElementById("aovInput").value);
+
+        var box = document.getElementById("calcResultBox");
+        var placeholder = document.getElementById("revenuePlaceholder");
+        var chartWrap = document.getElementById("revenueChartWrap");
+
+        var hasInputs = sessions > 0 && cvr > 0 && aov > 0;
+
+        if (!hasInputs) {
+          box.classList.add("hidden");
+          placeholder.classList.remove("hidden");
+          chartWrap.classList.add("hidden");
+          if (revenueChartInstance) {
+            revenueChartInstance.destroy();
+            revenueChartInstance = null;
+          }
+        } else {
+          var currentRev = sessions * (cvr / 100) * aov;
+          var conservativeRev = sessions * ((cvr + 0.3) / 100) * aov;
+          var realisticRev = sessions * ((cvr + 0.7) / 100) * aov;
+          var strongRev = sessions * ((cvr + 1.2) / 100) * aov;
+          var extraRealistic = realisticRev - currentRev;
+
+          placeholder.classList.add("hidden");
+          chartWrap.classList.remove("hidden");
+          box.classList.remove("hidden");
+          box.innerHTML =
+            "<strong>Rough Estimate ($0 Extra Traffic):</strong> At <strong>" +
+            sessions.toLocaleString() +
+            "</strong> monthly visitors, <strong>" +
+            cvr.toFixed(1) +
+            "%</strong> conversion, and <strong>$" +
+            aov +
+            "</strong> average value, current estimated revenue is <strong>$" +
+            Math.round(currentRev).toLocaleString() +
+            "/mo</strong>. A practical <strong>+0.7%</strong> conversion gain (" +
+            (cvr + 0.7).toFixed(1) +
+            "%) from removing hesitation and checkout friction equals roughly <strong>+$" +
+            Math.round(extraRealistic).toLocaleString() +
+            "/mo</strong> (<strong>+$" +
+            Math.round(extraRealistic * 12).toLocaleString() +
+            "/yr</strong>).";
+
+          if (typeof Chart !== "undefined") {
+            if (revenueChartInstance) revenueChartInstance.destroy();
+            revenueChartInstance = new Chart(document.getElementById("revenueChart").getContext("2d"), {
+              type: "bar",
+              data: {
+                labels: ["Current", "+0.3% CVR", "+0.7% CVR", "+1.2% CVR"],
+                datasets: [{
+                  label: "Est. Monthly Revenue ($)",
+                  data: [
+                    Math.round(currentRev),
+                    Math.round(conservativeRev),
+                    Math.round(realisticRev),
+                    Math.round(strongRev)
+                  ],
+                  backgroundColor: ["#94a3b8", "#60a5fa", "#1e3a8a", "#0f766e"],
+                  borderRadius: 6
+                }]
+              },
+              options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: {
+                  y: {
+                    beginAtZero: true,
+                    ticks: { callback: function (v) { return "$" + Number(v).toLocaleString(); } }
+                  }
+                }
+              }
+            });
+          }
+        }
+
+        if (lastScanData && typeof Chart !== "undefined") {
+          var bA = lastScanData.blocks.aiAccess;
+          var bB = lastScanData.blocks.offerClarity;
+          var bC = lastScanData.blocks.mobileExperience;
+
+          var pctA = Math.round((bA.score / bA.max) * 100);
+          var pctB = Math.round((bB.score / bB.max) * 100);
+          var pctC = Math.round((bC.score / bC.max) * 100);
+
+          if (pillarChartInstance) pillarChartInstance.destroy();
+          pillarChartInstance = new Chart(document.getElementById("pillarChart").getContext("2d"), {
+            type: "bar",
+            data: {
+              labels: ["AI Access & Schema", "Page & Offer Clarity", "Mobile Speed & SEO"],
+              datasets: [
+                {
+                  label: "Your Score (%)",
+                  data: [pctA, pctB, pctC],
+                  backgroundColor: "#1e3a8a",
+                  borderRadius: 6
+                },
+                {
+                  label: "Target Benchmark (80%)",
+                  data: [80, 80, 80],
+                  backgroundColor: "#cbd5e1",
+                  borderRadius: 6
+                }
+              ]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              scales: {
+                y: {
+                  beginAtZero: true,
+                  max: 100,
+                  ticks: { callback: function (v) { return v + "%"; } }
+                }
+              }
+            }
+          });
+        }
+      }
+
+      ["sessionsInput", "cvrInput", "aovInput"].forEach(function (id) {
+        document.getElementById(id).addEventListener("input", updateChartsAndCalculator);
+      });
+
+      function buildFindings(data) {
+        var robots = data.details.robots;
+        var llms = data.details.llms;
+        var html = data.details.html;
+        var pagespeed = data.details.pagespeed;
+        var findings = [];
+
+        var aiIssues = robots.blockedBots.length > 0 || !llms.found || html.schemaCount === 0;
+        findings.push({
+          title: "AI Search Bot Access, llms.txt & Structured Schema",
+          badgeText: aiIssues ? "Needs Attention

@@ -847,13 +847,16 @@
 
         var perf = pagespeed.performance;
         var slowMobile = perf !== null && perf < 75;
+        var fallbackNote = pagespeed.responseTimeMs != null
+          ? "Estimated from live response (" + pagespeed.responseTimeMs + "ms, " + (html.htmlKb || 0) + " KB HTML, Viewport: " + (html.hasViewport ? "Yes" : "Missing") + "). " + (pagespeed.reason || "")
+          : (pagespeed.reason || "PageSpeed API did not return a live score in time for this URL.");
         findings.push({
           title: "6. Mobile Load Speed & Thumb Experience",
-          badgeText: perf === null ? "Run Manual Check" : "Mobile Score: " + perf + "/100",
+          badgeText: perf === null ? "Estimated (" + (pagespeed.speedPoints + pagespeed.seoPoints) + "/40)" : "Mobile Score: " + perf + "/100",
           badgeClass: perf === null ? "band-warn" : (slowMobile ? "band-bad" : "band-good"),
           summary: perf !== null
             ? "Mobile Performance: " + perf + "/100 • Mobile SEO: " + pagespeed.seo + "/100" + (pagespeed.lcpSeconds ? " • LCP: " + pagespeed.lcpSeconds + "s" : "") + ". Slow mobile rendering increases bounce before visitors read your headline."
-            : "PageSpeed API did not return a live score in time for this URL. Open Google PageSpeed Insights directly to check mobile load speed and Core Web Vitals.",
+            : fallbackNote + " Open Google PageSpeed Insights directly for full Core Web Vitals.",
           diyStep: "Open Google PageSpeed Insights for your URL, compress oversized images, and avoid early popups that cover your primary button on mobile.",
           toolText: "For clean mobile-first page blueprints and conversion structure, check the ",
           toolName: "High-Converting Page Architecture Kit",
@@ -1029,7 +1032,9 @@
               document.getElementById("pillarCBar").style.width = Math.round((bC.score / bC.max) * 100) + "%";
               document.getElementById("pillarCNote").textContent = data.details.pagespeed.available
                 ? "Mobile Perf: " + data.details.pagespeed.performance + "/100 • SEO: " + data.details.pagespeed.seo + "/100"
-                : "PageSpeed data unavailable — use free link below";
+                : (data.details.pagespeed.responseTimeMs != null
+                    ? "Est. via HTML (" + data.details.pagespeed.responseTimeMs + "ms) • Viewport: " + (data.details.html.hasViewport ? "Yes" : "No")
+                    : "PageSpeed data unavailable — use free link below");
 
               setTimeout(updateChartsAndCalculator, 0);
 

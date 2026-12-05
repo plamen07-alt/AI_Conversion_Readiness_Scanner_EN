@@ -1,5 +1,10 @@
 {
   "version": 2,
+  "functions": {
+    "api/scan.js": {
+      "maxDuration": 30
+    }
+  },
   "rewrites": [
     { "source": "/api/scan", "destination": "/api/scan.js" },
     { "source": "/(.*)", "destination": "/index.html" }

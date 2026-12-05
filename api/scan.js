@@ -222,6 +222,11 @@ function analyzeHtml(html) {
     .filter(t => t.length >= 2 && t.length <= 45);
 
   const forms = analyzeForms(html);
+  const hasViewport = /<meta[^>]+name=["']viewport["']/i.test(html);
+  const imgMatches = [...html.matchAll(/<img\b[^>]*>/gi)];
+  const totalImages = imgMatches.length;
+  const imagesWithoutAlt = imgMatches.filter(m => !/\balt\s*=\s*["'][^"']+["']/i.test(m[0])).length;
+  const htmlKb = Number((Buffer.byteLength(html, "utf8") / 1024).toFixed(1));
 
   // Scoring Block A Schema (up to 8 pts)
   let schemaPoints = 0;
@@ -259,6 +264,10 @@ function analyzeHtml(html) {
     metaDescription,
     canonicalUrl,
     hasNoindex,
+    hasViewport,
+    totalImages,
+    imagesWithoutAlt,
+    htmlKb,
     ogCount,
     hasOgImage,
     h1Count: h1Matches.length,
@@ -292,13 +301,23 @@ export default async function handler(req, res) {
 
   const origin = parsed.origin;
   const targetUrl = parsed.href;
+  const isHttps = parsed.protocol === "https:";
+  const apiKey = process.env.PAGESPEED_API_KEY ? `&key=${encodeURIComponent(process.env.PAGESPEED_API_KEY)}` : "";
+  const psiUrl = `https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=${encodeURIComponent(targetUrl)}&strategy=mobile&category=performance&category=seo${apiKey}`;
 
-  // Run robots.txt, llms.txt, sitemap.xml, and target HTML fetches in parallel
-  const [robotsRes, llmsRes, sitemapRes, pageRes] = await Promise.allSettled([
+  const pageStartMs = Date.now();
+  let responseTimeMs = null;
+
+  // Run robots.txt, llms.txt, sitemap.xml, target HTML, and Google PageSpeed Insights in parallel
+  const [robotsRes, llmsRes, sitemapRes, pageRes, psiSettled] = await Promise.allSettled([
     fetchWithTimeout(`${origin}/robots.txt`, {}, 6000),
     fetchWithTimeout(`${origin}/llms.txt`, {}, 6000),
     fetchWithTimeout(`${origin}/sitemap.xml`, {}, 6000),
-    fetchWithTimeout(targetUrl, {}, 9000)
+    fetchWithTimeout(targetUrl, {}, 9000).then(r => {
+      responseTimeMs = Date.now() - pageStartMs;
+      return r;
+    }),
+    fetchWithTimeout(psiUrl, {}, 24000)
   ]);
 
   // 1. Analyze robots.txt
@@ -376,37 +395,70 @@ export default async function handler(req, res) {
     } catch {}
   }
 
-  // 5. Google PageSpeed Insights API (Mobile Performance + SEO)
+  // 5. Google PageSpeed Insights API (Mobile Performance + SEO) with real heuristic fallback
   let psiPerformance = null;
   let psiSeo = null;
   let lcpSeconds = null;
   let speedPoints = 12;
   let seoPoints = 8;
   let psiAvailable = false;
+  let psiReason = "";
 
-  try {
-    const apiKey = process.env.PAGESPEED_API_KEY ? `&key=${encodeURIComponent(process.env.PAGESPEED_API_KEY)}` : "";
-    const psiUrl = `https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=${encodeURIComponent(targetUrl)}&strategy=mobile&category=performance&category=seo${apiKey}`;
-    const psiRes = await fetchWithTimeout(psiUrl, {}, 18000);
+  if (psiSettled.status === "fulfilled") {
+    const psiRes = psiSettled.value;
     if (psiRes.ok) {
-      const data = await psiRes.json();
-      const cats = data?.lighthouseResult?.categories;
-      const audits = data?.lighthouseResult?.audits;
-      if (cats?.performance?.score != null) {
-        psiPerformance = Math.round(cats.performance.score * 100);
-        speedPoints = Math.round((psiPerformance / 100) * 25);
-        psiAvailable = true;
+      try {
+        const data = await psiRes.json();
+        const cats = data?.lighthouseResult?.categories;
+        const audits = data?.lighthouseResult?.audits;
+        if (cats?.performance?.score != null) {
+          psiPerformance = Math.round(cats.performance.score * 100);
+          speedPoints = Math.round((psiPerformance / 100) * 25);
+          psiAvailable = true;
+        }
+        if (cats?.seo?.score != null) {
+          psiSeo = Math.round(cats.seo.score * 100);
+          seoPoints = Math.round((psiSeo / 100) * 15);
+        }
+        const lcpMs = audits?.["largest-contentful-paint"]?.numericValue;
+        if (typeof lcpMs === "number") {
+          lcpSeconds = Number((lcpMs / 1000).toFixed(1));
+        }
+      } catch {
+        psiReason = "Invalid PageSpeed JSON response.";
       }
-      if (cats?.seo?.score != null) {
-        psiSeo = Math.round(cats.seo.score * 100);
-        seoPoints = Math.round((psiSeo / 100) * 15);
-      }
-      const lcpMs = audits?.["largest-contentful-paint"]?.numericValue;
-      if (typeof lcpMs === "number") {
-        lcpSeconds = Number((lcpMs / 1000).toFixed(1));
-      }
+    } else {
+      psiReason = psiRes.status === 429
+        ? "PageSpeed API quota exceeded (add PAGESPEED_API_KEY in Vercel)."
+        : `PageSpeed API returned HTTP ${psiRes.status}.`;
     }
-  } catch {}
+  } else {
+    psiReason = "PageSpeed API timed out (>24s).";
+  }
+
+  // Real heuristic fallback if PageSpeed is unavailable so score reflects actual mobile & SEO signals
+  if (!psiAvailable) {
+    let fallbackSpeed = 6;
+    if (isHttps) fallbackSpeed += 4;
+    if (htmlAnalysis.hasViewport) fallbackSpeed += 5;
+    if (responseTimeMs !== null) {
+      if (responseTimeMs <= 500) fallbackSpeed += 6;
+      else if (responseTimeMs <= 1200) fallbackSpeed += 4;
+      else if (responseTimeMs <= 2500) fallbackSpeed += 2;
+    }
+    if (htmlAnalysis.htmlKb > 0 && htmlAnalysis.htmlKb <= 250) fallbackSpeed += 4;
+    else if (htmlAnalysis.htmlKb > 250 && htmlAnalysis.htmlKb <= 500) fallbackSpeed += 2;
+    speedPoints = Math.min(25, fallbackSpeed);
+
+    let fallbackSeo = 0;
+    if (!htmlAnalysis.hasNoindex && htmlFetchOk) fallbackSeo += 4;
+    if (htmlAnalysis.title) fallbackSeo += 3;
+    if (htmlAnalysis.metaDescription) fallbackSeo += 3;
+    if (htmlAnalysis.canonicalUrl) fallbackSeo += 2;
+    if (htmlAnalysis.hasViewport) fallbackSeo += 2;
+    if (htmlAnalysis.totalImages === 0 || htmlAnalysis.imagesWithoutAlt === 0) fallbackSeo += 1;
+    seoPoints = Math.min(15, fallbackSeo);
+  }
 
   const blockA = robotsAnalysis.points + llmsPoints + sitemapPoints + htmlAnalysis.schemaPoints; // /30
   const blockB = htmlAnalysis.metaPoints + htmlAnalysis.textPoints + htmlAnalysis.actionPoints; // /30
@@ -443,6 +495,8 @@ export default async function handler(req, res) {
       html: htmlAnalysis,
       pagespeed: {
         available: psiAvailable,
+        reason: psiReason,
+        responseTimeMs,
         performance: psiPerformance,
         seo: psiSeo,
         lcpSeconds,

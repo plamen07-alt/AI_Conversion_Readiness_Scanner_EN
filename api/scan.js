@@ -1,3 +1,6 @@
+// Serverless Function: /api/scan.js (Node.js 18+ on Vercel — $0 cost)
+// Checks robots.txt, llms.txt, sitemap.xml, page HTML (Schema, Forms, Technical SEO, AI/SPA CSR shell), and Google PageSpeed Insights Mobile API.
+
 const AI_SEARCH_BOTS = [
   "OAI-SearchBot",
   "ChatGPT-User",
@@ -9,159 +12,264 @@ const AI_SEARCH_BOTS = [
 ];
 
 function normalizeUrl(raw) {
-  let u = String(raw || "").trim();
+  let u = (raw || "").trim();
   if (!u) return null;
   if (!/^https?:\/\//i.test(u)) {
     u = "https://" + u;
   }
   try {
     const parsed = new URL(u);
-    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return null;
+    if (!["http:", "https:"].includes(parsed.protocol)) return null;
     return parsed;
   } catch {
     return null;
   }
 }
 
-async function safeFetchText(url, timeoutMs = 6000) {
+async function fetchWithTimeout(url, options = {}, timeoutMs = 8000) {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  const id = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const res = await fetch(url, {
+      ...options,
       signal: controller.signal,
-      redirect: "follow",
       headers: {
-        "User-Agent": "Mozilla/5.0 (compatible; ConversionClarityScanner/2.0)"
+        "User-Agent": "Mozilla/5.0 (compatible; ConversionClarityScanner/1.1)",
+        ...(options.headers || {})
       }
     });
-    const contentType = String(res.headers.get("content-type") || "");
-    const text = await res.text();
-    return { ok: res.ok, status: res.status, contentType, text };
-  } catch {
-    return { ok: false, status: 0, contentType: "", text: "" };
+    return res;
   } finally {
-    clearTimeout(timer);
+    clearTimeout(id);
   }
 }
 
-function analyzeRobots(text) {
+function analyzeRobotsTxt(text) {
   if (!text) {
     return {
       found: false,
+      hasSitemapDirective: false,
       blockedBots: [],
-      points: 8,
-      note: "No robots.txt found. Search bots can crawl by default, though explicit rules are cleaner."
+      allowedBots: AI_SEARCH_BOTS,
+      points: 6,
+      status: "warning",
+      note: "No robots.txt found. Search bots can crawl by default, though explicit AI & Sitemap rules are cleaner."
     };
   }
 
-  const lines = text.split(/\r?\n/);
-  let currentAgent = "";
-  const blockedBots = [];
-  const wildcardDisallowRoot = lines.some((line) => {
-    const clean = line.split("#")[0].trim().toLowerCase();
-    return clean === "disallow: /";
-  });
+  const rawLines = text.split(/\r?\n/).map(l => l.split("#")[0].trim()).filter(Boolean);
+  const hasSitemapDirective = rawLines.some(l => /^sitemap:\s*https?:\/\//i.test(l));
 
-  for (const rawLine of lines) {
-    const line = rawLine.split("#")[0].trim();
-    if (!line) continue;
-    const lower = line.toLowerCase();
-    if (lower.startsWith("user-agent:")) {
-      currentAgent = line.slice("user-agent:".length).trim().toLowerCase();
-    } else if (lower.startsWith("disallow:")) {
-      const pathVal = line.slice("disallow:".length).trim();
-      if (pathVal === "/") {
-        for (const bot of AI_SEARCH_BOTS) {
-          const bLower = bot.toLowerCase();
-          if (currentAgent === bLower || (currentAgent === "*" && !blockedBots.includes(bot))) {
-            if (!blockedBots.includes(bot)) blockedBots.push(bot);
-          }
-        }
+  const sections = [];
+  let active = null;
+  for (const line of rawLines) {
+    const idx = line.indexOf(":");
+    if (idx === -1) continue;
+    const key = line.slice(0, idx).trim().toLowerCase();
+    const val = line.slice(idx + 1).trim();
+    if (key === "user-agent") {
+      if (!active || active.rules.length > 0) {
+        active = { agents: [], rules: [] };
+        sections.push(active);
       }
+      active.agents.push(val.toLowerCase());
+    } else if (active && (key === "disallow" || key === "allow")) {
+      active.rules.push({ type: key, path: val });
     }
   }
 
-  if (wildcardDisallowRoot && blockedBots.length === 0) {
-    for (const bot of AI_SEARCH_BOTS) blockedBots.push(bot);
+  const blockedBots = [];
+  for (const bot of AI_SEARCH_BOTS) {
+    const bLower = bot.toLowerCase();
+    const specific = sections.filter(s => s.agents.includes(bLower));
+    const wildcard = sections.filter(s => s.agents.includes("*"));
+    const applicable = specific.length > 0 ? specific : wildcard;
+
+    let blockedRoot = false;
+    for (const sec of applicable) {
+      for (const r of sec.rules) {
+        if (r.type === "disallow" && r.path === "/") blockedRoot = true;
+        if (r.type === "allow" && r.path === "/") blockedRoot = false;
+      }
+    }
+    if (blockedRoot) blockedBots.push(bot);
   }
 
-  let points = 15;
-  let note = "Major AI search & assistant bots are not root-blocked in robots.txt.";
+  const allowedBots = AI_SEARCH_BOTS.filter(b => !blockedBots.includes(b));
+  let points = 12;
+  let status = "pass";
+  let note = "Major AI search & assistant bots are allowed to read your pages.";
+
   if (blockedBots.length >= 4) {
     points = 0;
-    note = `Blocked at root in robots.txt: ${blockedBots.join(", ")}. AI tools may fail to index or cite your site.`;
+    status = "fail";
+    note = `Blocked in robots.txt: ${blockedBots.join(", ")}. AI search tools cannot cite your site.`;
   } else if (blockedBots.length > 0) {
-    points = 7;
-    note = `Some AI bots restricted in robots.txt: ${blockedBots.join(", ")}.`;
+    points = 6;
+    status = "warning";
+    note = `Partially restricted: ${blockedBots.join(", ")} blocked in robots.txt.`;
   }
 
-  return { found: true, blockedBots, points, note };
+  return { found: true, hasSitemapDirective, blockedBots, allowedBots, points, status, note };
 }
 
-function extractBetween(html, startTag, endTag) {
-  const sIdx = html.toLowerCase().indexOf(startTag.toLowerCase());
-  if (sIdx === -1) return "";
-  const afterStart = sIdx + startTag.length;
-  const eIdx = html.toLowerCase().indexOf(endTag.toLowerCase(), afterStart);
-  if (eIdx === -1) return "";
-  return html.slice(afterStart, eIdx).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+function analyzeForms(html) {
+  const formMatches = [...html.matchAll(/<form\b([^>]*)>([\s\S]*?)<\/form>/gi)];
+  const formCount = formMatches.length;
+  let deadFormCount = 0;
+  let workingFormCount = 0;
+  let hasEmailInput = false;
+
+  for (const m of formMatches) {
+    const attrs = m[1] || "";
+    const inner = m[2] || "";
+    const hasEmail = /type=["']?email["']?/i.test(inner) || /name=["']?email["']?/i.test(inner);
+    if (hasEmail) hasEmailInput = true;
+
+    const actionMatch = attrs.match(/\baction\s*=\s*["']([^"']*)["']/i);
+    const actionVal = actionMatch ? actionMatch[1].trim() : "";
+    const hasRealAction = Boolean(
+      actionVal &&
+      actionVal !== "#" &&
+      !/^javascript:/i.test(actionVal)
+    );
+    const hasHandlerAttr = /\bonSubmit\s*=/i.test(attrs);
+    const hasMethodPost = /\bmethod\s*=\s*["']?post["']?/i.test(attrs);
+
+    // Search/filter/calculator forms without contact/lead fields are not dead lead forms
+    const isSearchForm = /\brole\s*=\s*["']?search["']?/i.test(attrs) || /type=["']?search["']?/i.test(inner);
+    const isLeadForm = hasEmail || /<textarea\b/i.test(inner) || /type=["']?tel["']?/i.test(inner) || /\b(contact|subscribe|newsletter|signup|sign-up|quote|message)\b/i.test(attrs + " " + inner);
+    if (isSearchForm || !isLeadForm) {
+      workingFormCount++;
+      continue;
+    }
+
+    if (hasRealAction || hasHandlerAttr || (hasMethodPost && actionVal)) {
+      workingFormCount++;
+    } else {
+      deadFormCount++;
+    }
+  }
+
+  return {
+    formCount,
+    workingFormCount,
+    deadFormCount,
+    hasEmailInput
+  };
 }
 
 function analyzeHtml(html) {
-  const lower = html.toLowerCase();
-  const title = extractBetween(html, "<title>", "</title>");
+  const titleMatch = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+  const title = titleMatch ? titleMatch[1].replace(/\s+/g, " ").trim() : "";
 
-  let metaDescription = "";
-  const descIdx = lower.indexOf('name="description"');
-  if (descIdx !== -1) {
-    const tagStart = html.lastIndexOf("<", descIdx);
-    const tagEnd = html.indexOf(">", descIdx);
-    if (tagStart !== -1 && tagEnd !== -1) {
-      const tag = html.slice(tagStart, tagEnd + 1);
-      const cIdx = tag.toLowerCase().indexOf('content="');
-      if (cIdx !== -1) {
-        const cStart = cIdx + 9;
-        const cEnd = tag.indexOf('"', cStart);
-        if (cEnd !== -1) metaDescription = tag.slice(cStart, cEnd).trim();
+  const metaDescMatch =
+    html.match(/<meta[^>]+name=["']description["'][^>]+content=["']([^"']*)["']/i) ||
+    html.match(/<meta[^>]+content=["']([^"']*)["'][^>]+name=["']description["']/i);
+  const metaDescription = metaDescMatch ? metaDescMatch[1].trim() : "";
+
+  const canonicalMatch =
+    html.match(/<link[^>]+rel=["']canonical["'][^>]+href=["']([^"']*)["']/i) ||
+    html.match(/<link[^>]+href=["']([^"']*)["'][^>]+rel=["']canonical["']/i);
+  const canonicalUrl = canonicalMatch ? canonicalMatch[1].trim() : "";
+
+  const robotsMetaMatch =
+    html.match(/<meta[^>]+name=["']robots["'][^>]+content=["']([^"']*)["']/i) ||
+    html.match(/<meta[^>]+content=["']([^"']*)["'][^>]+name=["']robots["']/i);
+  const robotsMeta = robotsMetaMatch ? robotsMetaMatch[1].toLowerCase() : "";
+  const hasNoindex = /\bnoindex\b/i.test(robotsMeta);
+
+  const hasOgTitle = /<meta[^>]+property=["']og:title["']/i.test(html);
+  const hasOgDesc = /<meta[^>]+property=["']og:description["']/i.test(html);
+  const hasOgImage = /<meta[^>]+property=["']og:image["']/i.test(html);
+  const ogCount = [hasOgTitle, hasOgDesc, hasOgImage].filter(Boolean).length;
+
+  const h1Matches = [...html.matchAll(/<h1[^>]*>([\s\S]*?)<\/h1>/gi)]
+    .map(m => m[1].replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim())
+    .filter(Boolean);
+
+  const schemaMatches = [...html.matchAll(/<script[^>]+type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)];
+  const schemaTypes = [];
+  for (const m of schemaMatches) {
+    try {
+      const parsed = JSON.parse(m[1].trim());
+      const items = Array.isArray(parsed) ? parsed : (parsed["@graph"] ? parsed["@graph"] : [parsed]);
+      for (const item of items) {
+        if (item && item["@type"]) {
+          const t = Array.isArray(item["@type"]) ? item["@type"].join(", ") : item["@type"];
+          schemaTypes.push(t);
+        }
       }
+    } catch {
+      schemaTypes.push("Unparsed JSON-LD");
     }
   }
 
-  const h1Sample = extractBetween(html, "<h1", "</h1>").replace(/^[^>]*>/, "").trim();
-  const h1Count = (lower.match(/<h1[\s>]/g) || []).length;
+  const strippedText = html
+    .replace(/<script[\s\S]*?<\/script>/gi, " ")
+    .replace(/<style[\s\S]*?<\/style>/gi, " ")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  const wordCount = strippedText ? strippedText.split(" ").length : 0;
 
-  const plainText = html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
-  const words = plainText ? plainText.split(" ").filter(Boolean) : [];
-  const wordCount = words.length;
+  const hasEmptySpaMount = /<div\b[^>]*\bid=["'](?:root|app|__next)["'][^>]*>\s*<\/div>/i.test(html);
+  const spaWarning = hasEmptySpaMount && wordCount < 50;
 
-  const hasSchema = lower.includes("application/ld+json");
-  const hasPriceSignal = /(\$\s?\d+|€\s?\d+|£\s?\d+|\busd\b|\beur\b|\bgbp\b|\bfree\b|\bpricing\b|\bguarantee\b|\brefund\b)/i.test(plainText);
+  const hasPriceSignal = /(\$\s?\d+|€\s?\d+|£\s?\d+|\bUSD\b|\bEUR\b|\bGBP\b|\bfree\b|\bpricing\b|\bguarantee\b|\brefund\b)/i.test(strippedText);
+  const ctaMatches = [...html.matchAll(/<(a|button)[^>]*>([\s\S]*?)<\/(a|button)>/gi)]
+    .map(m => m[2].replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim())
+    .filter(t => t.length >= 2 && t.length <= 45);
 
-  let schemaPoints = hasSchema ? 10 : 0;
+  const forms = analyzeForms(html);
+
+  // Scoring Block A Schema (up to 8 pts)
+  let schemaPoints = 0;
+  if (schemaTypes.length > 0) {
+    const rich = schemaTypes.some(t => /Product|Offer|SoftwareApplication|FAQPage|Organization|WebSite|Service|MedicalWebPage/i.test(t));
+    schemaPoints = rich ? 8 : 5;
+  }
+
+  // Scoring Block B Clarity (up to 30 pts: 10 meta/canonical + 10 word depth + 10 offer/CTA/form health)
   let metaPoints = 0;
-  if (title.length >= 10) metaPoints += 4;
-  if (metaDescription.length >= 40) metaPoints += 3;
-  if (h1Count === 1) metaPoints += 3;
-  else if (h1Count > 1) metaPoints += 1;
+  if (title.length >= 15 && title.length <= 75) metaPoints += 4;
+  else if (title.length > 0) metaPoints += 2;
+
+  if (metaDescription.length >= 50 && metaDescription.length <= 170) metaPoints += 3;
+  else if (metaDescription.length > 0) metaPoints += 1;
+
+  if (h1Matches.length === 1) metaPoints += 2;
+  else if (h1Matches.length > 1) metaPoints += 1;
+
+  if (canonicalUrl) metaPoints += 1;
 
   let textPoints = 0;
-  if (wordCount >= 200) textPoints = 10;
-  else if (wordCount >= 80) textPoints = 6;
-  else if (wordCount >= 20) textPoints = 3;
+  if (wordCount >= 220) textPoints = 10;
+  else if (wordCount >= 90) textPoints = 6;
+  else if (wordCount >= 25) textPoints = 3;
 
   let actionPoints = 0;
-  if (lower.includes("<button") || lower.includes("<a ")) actionPoints += 5;
-  if (hasPriceSignal) actionPoints += 5;
+  if (ctaMatches.length >= 2) actionPoints += 4;
+  else if (ctaMatches.length === 1) actionPoints += 2;
+  if (hasPriceSignal) actionPoints += 4;
+  if (forms.deadFormCount === 0) actionPoints += 2;
 
   return {
     title,
     metaDescription,
-    h1Count,
-    h1Sample,
+    canonicalUrl,
+    hasNoindex,
+    ogCount,
+    hasOgImage,
+    h1Count: h1Matches.length,
+    h1Sample: h1Matches[0] || "",
     wordCount,
-    schemaCount: hasSchema ? 1 : 0,
-    schemaTypes: hasSchema ? ["JSON-LD Detected"] : [],
+    spaWarning,
+    schemaCount: schemaTypes.length,
+    schemaTypes: [...new Set(schemaTypes)].slice(0, 6),
     hasPriceSignal,
+    ctaCount: ctaMatches.length,
+    forms,
     schemaPoints,
     metaPoints,
     textPoints,
@@ -170,143 +278,177 @@ function analyzeHtml(html) {
 }
 
 export default async function handler(req, res) {
-  try {
-    res.setHeader("Content-Type", "application/json; charset=utf-8");
-    res.setHeader("Access-Control-Allow-Origin", "*");
-    res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
-    res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+  res.setHeader("Access-Control-Allow-Origin", "*");
+  res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type");
 
-    if (req.method === "OPTIONS") {
-      return res.status(200).json({ ok: true });
-    }
+  if (req.method === "OPTIONS") return res.status(200).end();
 
-    let rawUrl = "";
-    if (req.method === "POST") {
-      if (typeof req.body === "string") {
-        try {
-          rawUrl = JSON.parse(req.body).url || "";
-        } catch {
-          rawUrl = "";
-        }
-      } else if (req.body && typeof req.body === "object") {
-        rawUrl = req.body.url || "";
-      }
-    } else if (req.query && req.query.url) {
-      rawUrl = String(req.query.url);
-    }
-
-    const parsed = normalizeUrl(rawUrl);
-    if (!parsed) {
-      return res.status(400).json({ error: "Please enter a valid website URL (e.g., https://yourstore.com)." });
-    }
-
-    const origin = parsed.origin;
-    const targetUrl = parsed.href;
-    const isSubpath = parsed.pathname && parsed.pathname !== "/" && parsed.pathname.length > 1;
-
-    const robotsRes = await safeFetchText(`${origin}/robots.txt`, 5000);
-    const robotsAnalysis = analyzeRobots(robotsRes.ok ? robotsRes.text : "");
-
-    const llmsRes = await safeFetchText(`${origin}/llms.txt`, 5000);
-    const llmsFound =
-      llmsRes.ok &&
-      !llmsRes.contentType.toLowerCase().includes("text/html") &&
-      llmsRes.text.trim().length > 25 &&
-      !llmsRes.text.trim().toLowerCase().startsWith("<!doctype html");
-    const llmsPoints = llmsFound ? 5 : 0;
-
-    const pageRes = await safeFetchText(targetUrl, 7000);
-    const htmlAnalysis = pageRes.ok
-      ? analyzeHtml(pageRes.text)
-      : {
-          title: "",
-          metaDescription: "",
-          h1Count: 0,
-          h1Sample: "",
-          wordCount: 0,
-          schemaCount: 0,
-          schemaTypes: [],
-          hasPriceSignal: false,
-          schemaPoints: 0,
-          metaPoints: 0,
-          textPoints: 0,
-          actionPoints: 0
-        };
-
-    let psiPerformance = null;
-    let psiSeo = null;
-    let lcpSeconds = null;
-    let speedPoints = 12;
-    let seoPoints = 8;
-    let psiAvailable = false;
-
-    const apiKey = process.env.PAGESPEED_API_KEY
-      ? `&key=${encodeURIComponent(process.env.PAGESPEED_API_KEY)}`
-      : "";
-    const psiUrl = `https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=${encodeURIComponent(targetUrl)}&strategy=mobile&category=performance&category=seo${apiKey}`;
-    const psiRes = await safeFetchText(psiUrl, 16000);
-
-    if (psiRes.ok && psiRes.text) {
-      try {
-        const data = JSON.parse(psiRes.text);
-        const perfScore = data?.lighthouseResult?.categories?.performance?.score;
-        const seoScore = data?.lighthouseResult?.categories?.seo?.score;
-        const lcpMs = data?.lighthouseResult?.audits?.["largest-contentful-paint"]?.numericValue;
-
-        if (typeof perfScore === "number") {
-          psiPerformance = Math.round(perfScore * 100);
-          speedPoints = Math.round((psiPerformance / 100) * 25);
-          psiAvailable = true;
-        }
-        if (typeof seoScore === "number") {
-          psiSeo = Math.round(seoScore * 100);
-          seoPoints = Math.round((psiSeo / 100) * 15);
-        }
-        if (typeof lcpMs === "number") {
-          lcpSeconds = Number((lcpMs / 1000).toFixed(1));
-        }
-      } catch {}
-    }
-
-    const blockA = robotsAnalysis.points + llmsPoints + htmlAnalysis.schemaPoints;
-    const blockB = htmlAnalysis.metaPoints + htmlAnalysis.textPoints + htmlAnalysis.actionPoints;
-    const blockC = speedPoints + seoPoints;
-    const totalScore = Math.min(100, blockA + blockB + blockC);
-
-    return res.status(200).json({
-      scannedUrl: targetUrl,
-      origin,
-      isSubpath,
-      totalScore,
-      blocks: {
-        aiAccess: { score: blockA, max: 30 },
-        offerClarity: { score: blockB, max: 30 },
-        mobileExperience: { score: blockC, max: 40 }
-      },
-      details: {
-        robots: robotsAnalysis,
-        llms: {
-          found: llmsFound,
-          points: llmsPoints,
-          note: llmsFound
-            ? "/llms.txt detected at root — AI assistants have a clean summary map."
-            : "No /llms.txt file found at root. Adding one helps AI tools summarize your site accurately."
-        },
-        htmlFetchOk: pageRes.ok,
-        html: htmlAnalysis,
-        pagespeed: {
-          available: psiAvailable,
-          performance: psiPerformance,
-          seo: psiSeo,
-          lcpSeconds,
-          speedPoints,
-          seoPoints
-        }
-      }
-    });
-  } catch (err) {
-    return res.status(500).json({
-      error: err && err.message ? err.message : "Scan failed on server."
-    });
+  const rawUrl = req.method === "POST" ? req.body?.url : req.query?.url;
+  const parsed = normalizeUrl(rawUrl);
+  if (!parsed) {
+    return res.status(400).json({ error: "Please enter a valid website URL (e.g., https://yourstore.com)." });
   }
+
+  const origin = parsed.origin;
+  const targetUrl = parsed.href;
+
+  // Run robots.txt, llms.txt, sitemap.xml, and target HTML fetches in parallel
+  const [robotsRes, llmsRes, sitemapRes, pageRes] = await Promise.allSettled([
+    fetchWithTimeout(`${origin}/robots.txt`, {}, 6000),
+    fetchWithTimeout(`${origin}/llms.txt`, {}, 6000),
+    fetchWithTimeout(`${origin}/sitemap.xml`, {}, 6000),
+    fetchWithTimeout(targetUrl, {}, 9000)
+  ]);
+
+  // 1. Analyze robots.txt
+  let robotsText = null;
+  if (robotsRes.status === "fulfilled" && robotsRes.value.ok) {
+    try {
+      const cType = (robotsRes.value.headers.get("content-type") || "").toLowerCase();
+      if (!cType.includes("text/html")) {
+        robotsText = await robotsRes.value.text();
+      }
+    } catch {}
+  }
+  const robotsAnalysis = analyzeRobotsTxt(robotsText);
+
+  // 2. Analyze llms.txt
+  let llmsFound = false;
+  let llmsPoints = 0;
+  if (llmsRes.status === "fulfilled" && llmsRes.value.ok) {
+    try {
+      const cType = (llmsRes.value.headers.get("content-type") || "").toLowerCase();
+      if (!cType.includes("text/html")) {
+        const body = await llmsRes.value.text();
+        if (body && body.trim().length > 30 && !/^\s*<!doctype html/i.test(body)) {
+          llmsFound = true;
+          llmsPoints = 5;
+        }
+      }
+    } catch {}
+  }
+
+  // 3. Analyze sitemap.xml
+  let sitemapFound = false;
+  let sitemapUrlCount = 0;
+  let sitemapPoints = 0;
+  if (sitemapRes.status === "fulfilled" && sitemapRes.value.ok) {
+    try {
+      const body = await sitemapRes.value.text();
+      if (/<(urlset|sitemapindex)\b/i.test(body)) {
+        sitemapFound = true;
+        sitemapPoints = 5;
+        sitemapUrlCount = (body.match(/<loc>/gi) || []).length;
+      }
+    } catch {}
+  }
+
+  // 4. Analyze Page HTML
+  let htmlAnalysis = {
+    title: "",
+    metaDescription: "",
+    canonicalUrl: "",
+    hasNoindex: false,
+    ogCount: 0,
+    hasOgImage: false,
+    h1Count: 0,
+    h1Sample: "",
+    wordCount: 0,
+    spaWarning: false,
+    schemaCount: 0,
+    schemaTypes: [],
+    hasPriceSignal: false,
+    ctaCount: 0,
+    forms: { formCount: 0, workingFormCount: 0, deadFormCount: 0, hasEmailInput: false },
+    schemaPoints: 0,
+    metaPoints: 0,
+    textPoints: 0,
+    actionPoints: 0
+  };
+  let htmlFetchOk = false;
+
+  if (pageRes.status === "fulfilled" && pageRes.value.ok) {
+    try {
+      const html = await pageRes.value.text();
+      htmlAnalysis = analyzeHtml(html);
+      htmlFetchOk = true;
+    } catch {}
+  }
+
+  // 5. Google PageSpeed Insights API (Mobile Performance + SEO)
+  let psiPerformance = null;
+  let psiSeo = null;
+  let lcpSeconds = null;
+  let speedPoints = 12;
+  let seoPoints = 8;
+  let psiAvailable = false;
+
+  try {
+    const apiKey = process.env.PAGESPEED_API_KEY ? `&key=${encodeURIComponent(process.env.PAGESPEED_API_KEY)}` : "";
+    const psiUrl = `https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=${encodeURIComponent(targetUrl)}&strategy=mobile&category=performance&category=seo${apiKey}`;
+    const psiRes = await fetchWithTimeout(psiUrl, {}, 18000);
+    if (psiRes.ok) {
+      const data = await psiRes.json();
+      const cats = data?.lighthouseResult?.categories;
+      const audits = data?.lighthouseResult?.audits;
+      if (cats?.performance?.score != null) {
+        psiPerformance = Math.round(cats.performance.score * 100);
+        speedPoints = Math.round((psiPerformance / 100) * 25);
+        psiAvailable = true;
+      }
+      if (cats?.seo?.score != null) {
+        psiSeo = Math.round(cats.seo.score * 100);
+        seoPoints = Math.round((psiSeo / 100) * 15);
+      }
+      const lcpMs = audits?.["largest-contentful-paint"]?.numericValue;
+      if (typeof lcpMs === "number") {
+        lcpSeconds = Number((lcpMs / 1000).toFixed(1));
+      }
+    }
+  } catch {}
+
+  const blockA = robotsAnalysis.points + llmsPoints + sitemapPoints + htmlAnalysis.schemaPoints; // /30
+  const blockB = htmlAnalysis.metaPoints + htmlAnalysis.textPoints + htmlAnalysis.actionPoints; // /30
+  const blockC = speedPoints + seoPoints; // /40
+  const totalScore = Math.min(100, blockA + blockB + blockC);
+
+  return res.status(200).json({
+    scannedUrl: targetUrl,
+    origin,
+    totalScore,
+    blocks: {
+      aiAccess: { score: blockA, max: 30 },
+      offerClarity: { score: blockB, max: 30 },
+      mobileExperience: { score: blockC, max: 40 }
+    },
+    details: {
+      robots: robotsAnalysis,
+      llms: {
+        found: llmsFound,
+        points: llmsPoints,
+        note: llmsFound
+          ? "/llms.txt detected — AI assistants have a clean summary map."
+          : "No /llms.txt file found at root. Adding one helps AI tools summarize your site accurately."
+      },
+      sitemap: {
+        found: sitemapFound,
+        urlCount: sitemapUrlCount,
+        points: sitemapPoints,
+        note: sitemapFound
+          ? `/sitemap.xml detected (${sitemapUrlCount} URLs listed).`
+          : "No /sitemap.xml found at root — Google Search Console & AI crawlers may miss deep pages."
+      },
+      htmlFetchOk,
+      html: htmlAnalysis,
+      pagespeed: {
+        available: psiAvailable,
+        performance: psiPerformance,
+        seo: psiSeo,
+        lcpSeconds,
+        speedPoints,
+        seoPoints
+      }
+    }
+  });
 }

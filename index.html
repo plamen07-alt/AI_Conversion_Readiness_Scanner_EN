@@ -355,6 +355,27 @@
       margin-top: 12px;
       font-size: 14px;
     }
+    .fix-tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+    .fix-tab {
+      background: #f1f5f9;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .fix-tab.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
   </style>
 </head>
 <body>
@@ -363,16 +384,16 @@
       <span class="eyebrow">Free Visual Diagnostic</span>
       <h1>AI Search &amp; Conversion Readiness Scanner</h1>
       <p class="subtitle">
-        Check whether AI search bots can read your site, whether your offer passes clarity checks, and how mobile friction affects silent drop-offs.
+        Audit landing pages, online stores, and AI-built websites (Google AI Studio, Lovable, Bolt) for AI bot access, broken forms, hidden SEO blockers, and mobile speed.
       </p>
     </header>
 
     <section class="card">
       <div class="scan-row">
-        <input type="text" id="urlInput" placeholder="Enter your landing page or store URL (e.g. https://yourstore.com)" />
+        <input type="text" id="urlInput" placeholder="Enter your website, store, or AI app URL (e.g. https://yourstore.com)" />
         <button type="button" id="scanBtn" class="btn-primary">Run Free Scan</button>
       </div>
-      <div class="micro-note">No signup required &bull; Live robots.txt, llms.txt, HTML/Schema &amp; Mobile Speed check</div>
+      <div class="micro-note">No signup required &bull; Live robots.txt, llms.txt, sitemap.xml, Dead-Form, SPA/SEO &amp; Mobile Speed check</div>
 
       <details class="optional-calc">
         <summary>+ Optional: Fill in your traffic &amp; order numbers for a rough revenue estimate</summary>
@@ -416,12 +437,12 @@
 
         <div class="pillars">
           <div class="pillar">
-            <div class="pillar-top"><span>1. AI Bot Access &amp; Schema</span><span id="pillarAScore">0/30</span></div>
+            <div class="pillar-top"><span>1. AI Access, Sitemap &amp; Schema</span><span id="pillarAScore">0/30</span></div>
             <div class="bar"><span id="pillarABar" style="width:0%"></span></div>
             <div id="pillarANote" style="font-size:13px;color:var(--muted);"></div>
           </div>
           <div class="pillar">
-            <div class="pillar-top"><span>2. Page &amp; Offer Clarity</span><span id="pillarBScore">0/30</span></div>
+            <div class="pillar-top"><span>2. Clarity, SEO &amp; Forms</span><span id="pillarBScore">0/30</span></div>
             <div class="bar"><span id="pillarBBar" style="width:0%"></span></div>
             <div id="pillarBNote" style="font-size:13px;color:var(--muted);"></div>
           </div>
@@ -461,6 +482,25 @@
           Each finding shows a free self-check alongside structured templates and prompt packs if you prefer a ready-made system.
         </p>
         <div id="findingsList"></div>
+      </section>
+
+      <section class="card" id="fixGeneratorCard">
+        <h2 style="margin:0 0 6px;font-size:1.25rem;">1-Click Fix Generator (Ready for Your Site)</h2>
+        <p style="margin:0 0 14px;color:var(--muted);font-size:0.95rem;">
+          Missing <code>robots.txt</code>, <code>/llms.txt</code>, or structured JSON-LD? Copy these ready-to-paste templates pre-filled for your scanned domain.
+        </p>
+        <div class="fix-tabs" id="fixTabs">
+          <button type="button" class="fix-tab active" data-fix="robots">robots.txt</button>
+          <button type="button" class="fix-tab" data-fix="llms">/llms.txt</button>
+          <button type="button" class="fix-tab" data-fix="schema">JSON-LD Schema (&lt;head&gt;)</button>
+        </div>
+        <div class="prompt-card" style="margin-bottom:0;">
+          <div class="prompt-top">
+            <strong style="font-size:14px;" id="fixSnippetTitle">Recommended /robots.txt</strong>
+            <button type="button" class="btn-copy" id="copyFixBtn">Copy Code</button>
+          </div>
+          <pre class="prompt-text" id="fixSnippetCode"></pre>
+        </div>
       </section>
 
       <section class="card">
@@ -689,25 +729,72 @@
       function buildFindings(data) {
         var robots = data.details.robots;
         var llms = data.details.llms;
+        var sitemap = data.details.sitemap || { found: false, note: "No /sitemap.xml found." };
         var html = data.details.html;
         var pagespeed = data.details.pagespeed;
         var findings = [];
 
-        var aiIssues = robots.blockedBots.length > 0 || !llms.found || html.schemaCount === 0;
+        var aiIssues = robots.blockedBots.length > 0 || !llms.found || !sitemap.found || html.schemaCount === 0;
         findings.push({
-          title: "AI Search Bot Access, llms.txt & Structured Schema",
+          title: "1. AI Bot Access, llms.txt, sitemap.xml & Schema",
           badgeText: aiIssues ? "Needs Attention" : "Strong",
           badgeClass: aiIssues ? "band-warn" : "band-good",
-          summary: robots.note + " " + llms.note + " " + (html.schemaCount > 0 ? "Detected JSON-LD schema: " + html.schemaTypes.join(", ") + "." : "No JSON-LD structured data detected on this page."),
-          diyStep: "Check " + data.origin + "/robots.txt for OAI-SearchBot, Claude-SearchBot, and PerplexityBot rules, and add a plain-text /llms.txt summary file at your root domain.",
+          summary: robots.note + " " + llms.note + " " + sitemap.note + " " + (html.schemaCount > 0 ? "Detected JSON-LD schema: " + html.schemaTypes.join(", ") + "." : "No JSON-LD structured data detected on this page."),
+          diyStep: "Use the 1-Click Fix Generator below to add /robots.txt, /llms.txt, and JSON-LD Schema, and submit " + data.origin + "/sitemap.xml in Google Search Console.",
           toolText: "For a structured 50-point website & GEO audit matrix and entity clarity checks, review the ",
           toolName: "Website & GEO Audit Playbook + 50-Point Matrix",
           toolUrl: PRODUCT_LINKS.geoAndStage1
         });
 
+        var techSeoIssues = html.hasNoindex || html.spaWarning || !html.canonicalUrl || !html.hasOgImage;
+        var techBadge = html.hasNoindex || html.spaWarning ? "Critical Blocker" : (techSeoIssues ? "Needs Attention" : "Index-Ready");
+        var techClass = html.hasNoindex || html.spaWarning ? "band-bad" : (techSeoIssues ? "band-warn" : "band-good");
+        var techParts = [];
+        if (html.hasNoindex) techParts.push('CRITICAL: <meta name="robots" content="noindex"> detected — Google is blocked from indexing this page.');
+        if (html.spaWarning) techParts.push("AI/SPA Empty HTML warning: empty JS root container detected with only " + html.wordCount + " static words — AI crawlers without JS see a blank page.");
+        techParts.push("Canonical tag: " + (html.canonicalUrl ? "Present" : "Missing") + " • Open Graph (og:image): " + (html.hasOgImage ? "Present" : "Missing") + " (" + (html.ogCount || 0) + "/3 OG tags).");
+        findings.push({
+          title: "2. Technical SEO & AI/SPA Rendering Check",
+          badgeText: techBadge,
+          badgeClass: techClass,
+          summary: techParts.join(" "),
+          diyStep: html.spaWarning
+            ? "Enable Server-Side Rendering (SSR) or static pre-rendering (e.g. Next.js / Astro / prerender) so Googlebot and AI search bots receive full HTML text without executing JavaScript."
+            : 'Add <link rel="canonical" href="' + data.scannedUrl + '"> and og:title/og:description/og:image tags in <head>, and ensure no "noindex" meta tag is left active.',
+          toolText: "For clean mobile-first page blueprints and conversion structure, check the ",
+          toolName: "High-Converting Page Architecture Kit",
+          toolUrl: PRODUCT_LINKS.pageArchitecture
+        });
+
+        var forms = html.forms || { formCount: 0, workingFormCount: 0, deadFormCount: 0, hasEmailInput: false };
+        var formBadge = "No Lead Forms Found";
+        var formClass = "band-warn";
+        var formSummary = "No <form> elements were detected in static HTML (if your form loads via JavaScript or external checkout, test a live submission).";
+        if (forms.deadFormCount > 0) {
+          formBadge = forms.deadFormCount + " Dead Form(s) Risk";
+          formClass = "band-bad";
+          formSummary = "Detected " + forms.formCount + " <form> element(s), of which " + forms.deadFormCount + ' lack a valid action/endpoint (e.g. missing action or action="#"). AI-generated sites often render visual forms that silently drop leads.';
+        } else if (forms.workingFormCount > 0) {
+          formBadge = forms.workingFormCount + " Form(s) Wired";
+          formClass = "band-good";
+          formSummary = "Detected " + forms.formCount + " <form> element(s) with an active action/handler." + (forms.hasEmailInput ? " Email capture field detected." : "");
+        }
+        findings.push({
+          title: "3. Lead Forms & Conversion Flow (Dead-Form Detector)",
+          badgeText: formBadge,
+          badgeClass: formClass,
+          summary: formSummary,
+          diyStep: forms.deadFormCount > 0
+            ? "Connect every contact/lead form to a working backend endpoint (such as Formspree, Tally, Web3Forms, or an /api/contact route) and submit a real test entry."
+            : "Test every lead, newsletter, and contact form on your phone in incognito mode and verify the confirmation message + email delivery actually arrive.",
+          toolText: "To inspect 36 checkout and form-friction checkpoints and trim extra fields, explore the ",
+          toolName: "Checkout Leak & Abandonment Decoder",
+          toolUrl: PRODUCT_LINKS.checkoutDecoder
+        });
+
         var clarityIssues = html.wordCount < 200 || !html.hasPriceSignal || html.h1Count !== 1;
         findings.push({
-          title: "Above-the-Fold & Offer Clarity (Human + AI Readability)",
+          title: "4. Above-the-Fold & Offer Clarity (Human + AI Readability)",
           badgeText: clarityIssues ? "Clarity Gap Found" : "Clear Structure",
           badgeClass: clarityIssues ? "band-warn" : "band-good",
           summary: "Title: " + (html.title ? '"' + html.title + '"' : "Missing / JS-rendered") + " • H1 count: " + html.h1Count + " • Static HTML words: " + html.wordCount + " • Price/guarantee terms in static HTML: " + (html.hasPriceSignal ? "Yes" : "Not detected") + ".",
@@ -718,7 +805,7 @@
         });
 
         findings.push({
-          title: "Pre-Checkout & Payment Step Friction",
+          title: "5. Pre-Checkout & Payment Step Friction",
           badgeText: "Manual Check Recommended",
           badgeClass: "band-warn",
           summary: "Most stores lose roughly 65-75% of checkout starts due to surprise VAT/shipping, forced accounts, coupon-box distractions, or missing reassurance right under the Buy button.",
@@ -731,7 +818,7 @@
         var perf = pagespeed.performance;
         var slowMobile = perf !== null && perf < 75;
         findings.push({
-          title: "Mobile Load Speed & Thumb Experience",
+          title: "6. Mobile Load Speed & Thumb Experience",
           badgeText: perf === null ? "Run Manual Check" : "Mobile Score: " + perf + "/100",
           badgeClass: perf === null ? "band-warn" : (slowMobile ? "band-bad" : "band-good"),
           summary: perf !== null
@@ -744,6 +831,65 @@
         });
 
         return findings;
+      }
+
+      function buildFixSnippets(data) {
+        var origin = data.origin;
+        var host = origin.replace(/^https?:\/\//i, "").replace(/\/.*$/, "");
+        var siteTitle = (data.details.html.title || host).replace(/"/g, "'");
+        var siteDesc = (data.details.html.metaDescription || "Official website summary, key offerings, and primary pages.").replace(/"/g, "'");
+
+        var robotsSnippet = [
+          "User-agent: *",
+          "Allow: /",
+          "",
+          "User-agent: OAI-SearchBot",
+          "User-agent: ChatGPT-User",
+          "User-agent: PerplexityBot",
+          "User-agent: Claude-SearchBot",
+          "User-agent: Google-Extended",
+          "Allow: /",
+          "",
+          "Sitemap: " + origin + "/sitemap.xml"
+        ].join("\n");
+
+        var llmsSnippet = [
+          "# " + siteTitle,
+          "",
+          "> " + siteDesc,
+          "",
+          "## Primary Pages",
+          "- [Home](" + origin + "/): Main overview, value proposition, and primary call to action.",
+          "- [Pricing / Offers](" + origin + "/pricing): Transparent pricing, formats, and refund/delivery terms.",
+          "- [Contact](" + origin + "/contact): Direct support and inquiry channels.",
+          "",
+          "## Technical Notes",
+          "- Sitemap: " + origin + "/sitemap.xml"
+        ].join("\n");
+
+        var schemaObj = {
+          "@context": "https://schema.org",
+          "@graph": [
+            {
+              "@type": "WebSite",
+              "name": siteTitle,
+              "url": origin,
+              "description": siteDesc
+            },
+            {
+              "@type": "Organization",
+              "name": siteTitle,
+              "url": origin
+            }
+          ]
+        };
+        var schemaSnippet = '<script type="application/ld+json">\n' + JSON.stringify(schemaObj, null, 2) + '\n</' + 'script>';
+
+        return {
+          robots: { title: "Recommended " + origin + "/robots.txt", code: robotsSnippet },
+          llms: { title: "Recommended " + origin + "/llms.txt", code: llmsSnippet },
+          schema: { title: "Paste inside <head> on " + origin, code: schemaSnippet }
+        };
       }
 
       function buildPrompts(scannedUrl) {
@@ -842,11 +988,12 @@
 
               document.getElementById("pillarAScore").textContent = bA.score + "/" + bA.max;
               document.getElementById("pillarABar").style.width = Math.round((bA.score / bA.max) * 100) + "%";
-              document.getElementById("pillarANote").textContent = data.details.robots.blockedBots.length + " blocked AI bots • llms.txt: " + (data.details.llms.found ? "Yes" : "No") + " • Schema: " + (data.details.html.schemaCount ? "Yes" : "No");
+              document.getElementById("pillarANote").textContent = data.details.robots.blockedBots.length + " blocked AI bots • llms.txt: " + (data.details.llms.found ? "Yes" : "No") + " • sitemap.xml: " + (data.details.sitemap && data.details.sitemap.found ? "Yes" : "No") + " • Schema: " + (data.details.html.schemaCount ? "Yes" : "No");
 
               document.getElementById("pillarBScore").textContent = bB.score + "/" + bB.max;
               document.getElementById("pillarBBar").style.width = Math.round((bB.score / bB.max) * 100) + "%";
-              document.getElementById("pillarBNote").textContent = data.details.html.wordCount + " HTML words • H1 tags: " + data.details.html.h1Count + " • Offer/price cues: " + (data.details.html.hasPriceSignal ? "Yes" : "Weak");
+              var deadForms = (data.details.html.forms && data.details.html.forms.deadFormCount) || 0;
+              document.getElementById("pillarBNote").textContent = data.details.html.wordCount + " HTML words • Canonical: " + (data.details.html.canonicalUrl ? "Yes" : "No") + " • Dead forms: " + deadForms;
 
               document.getElementById("pillarCScore").textContent = bC.score + "/" + bC.max;
               document.getElementById("pillarCBar").style.width = Math.round((bC.score / bC.max) * 100) + "%";
@@ -875,6 +1022,36 @@
                   '</div>'
                 );
               }).join("");
+
+              var fixSnippets = buildFixSnippets(data);
+              var activeFixKey = "robots";
+              function renderActiveFix() {
+                var item = fixSnippets[activeFixKey];
+                document.getElementById("fixSnippetTitle").textContent = item.title;
+                document.getElementById("fixSnippetCode").textContent = item.code;
+              }
+              renderActiveFix();
+
+              document.querySelectorAll("#fixTabs .fix-tab").forEach(function (tab) {
+                tab.classList.toggle("active", tab.getAttribute("data-fix") === activeFixKey);
+                tab.onclick = function () {
+                  activeFixKey = tab.getAttribute("data-fix");
+                  document.querySelectorAll("#fixTabs .fix-tab").forEach(function (t) { t.classList.remove("active"); });
+                  tab.classList.add("active");
+                  renderActiveFix();
+                };
+              });
+
+              var copyFixBtn = document.getElementById("copyFixBtn");
+              if (copyFixBtn) {
+                copyFixBtn.onclick = function () {
+                  if (navigator.clipboard && navigator.clipboard.writeText) {
+                    navigator.clipboard.writeText(document.getElementById("fixSnippetCode").textContent);
+                  }
+                  copyFixBtn.textContent = "Copied!";
+                  setTimeout(function () { copyFixBtn.textContent = "Copy Code"; }, 1800);
+                };
+              }
 
               var prompts = buildPrompts(data.scannedUrl);
               document.getElementById("promptsList").innerHTML = prompts.map(function (p, idx) {
